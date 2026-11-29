@@ -28,8 +28,7 @@ public class Cliente extends BaseEntity {
     private Long id;
 
     /**
-     * Null sólo para quien compra un regalo. En una base existente hace falta
-     * scripts/cliente-dni-opcional.sql.
+     * Null sólo para quien compra un regalo.
      */
     @Column(length = 15)
     private String dni;

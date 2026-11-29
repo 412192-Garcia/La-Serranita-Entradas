@@ -9,6 +9,20 @@ jobs:
   backend:
     name: Backend (build + tests)
     runs-on: ubuntu-latest
+    # Para MigracionesPostgresTest. Misma versión que docker-compose.yml.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: migraciones
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: "Back/La Serranita entradas"
@@ -23,6 +37,10 @@ jobs:
           cache: maven
 
       - name: Compilar y correr tests
+        env:
+          MIGRACIONES_DB_URL: jdbc:postgresql://localhost:5432/migraciones
+          MIGRACIONES_DB_USERNAME: postgres
+          MIGRACIONES_DB_PASSWORD: test
         run: ./mvnw -B verify
 
   frontend:

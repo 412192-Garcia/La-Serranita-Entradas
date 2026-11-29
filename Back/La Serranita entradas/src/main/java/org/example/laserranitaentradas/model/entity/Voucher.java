@@ -27,7 +27,7 @@ public class Voucher extends BaseEntity {
     @Column(nullable = false, unique = true, length = 30)
     private String codigo;
 
-    /** Null en los manuales. En una base existente hace falta scripts/vouchers-manuales.sql. */
+    /** Null en los manuales. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_compra")
     private Compra compra;

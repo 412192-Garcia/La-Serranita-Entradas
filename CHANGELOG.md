@@ -6,6 +6,8 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+- Base de datos: los ajustes se aplican solos al arrancar, ya no hay que correr scripts a mano.
+  **Antes de subir:** producción tiene que estar en la 0.10.11 y con un backup recién hecho.
 - Reportes, Resumen: dos números nuevos arriba, "Entradas por compra" (también separado en anticipada y en
   puerta) y "Gasto por compra". Son promedios y no cuentan las ventas sin entradas, como las de sólo artículos.
 - Reportes: "Compras online sin completar" muestra sólo los totales; el resto se abre con "Ver análisis".

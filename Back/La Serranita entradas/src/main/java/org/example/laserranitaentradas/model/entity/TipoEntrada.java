@@ -69,8 +69,7 @@ public class TipoEntrada extends BaseEntity {
     private Boolean soloPos = false;
 
     /**
-     * El POS muestra botones de 1 a 10 y "10+" en vez de +/-. Nullable; null = false
-     * (scripts/accesos-rapidos-tipos-entrada.sql completa los existentes).
+     * El POS muestra botones de 1 a 10 y "10+" en vez de +/-. Nullable; null = false.
      */
     @Column(name = "accesos_rapidos")
     @Builder.Default
