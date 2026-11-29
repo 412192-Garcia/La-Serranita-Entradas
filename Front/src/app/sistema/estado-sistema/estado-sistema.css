@@ -144,3 +144,27 @@
 @media (pointer: coarse) {
   .btn-link-filas { min-height: 44px; }
 }
+
+.aviso-silenciadas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-danger-dark);
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.aviso-silenciadas svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--color-danger-dark);
+}
+
+.aviso-silenciadas span {
+  flex: 1 1 200px;
+}

@@ -7,6 +7,7 @@ import org.example.laserranitaentradas.service.FacturaService;
 import org.example.laserranitaentradas.service.ModulosService;
 import org.example.laserranitaentradas.service.afip.ArcaClient;
 import org.example.laserranitaentradas.service.point.MercadoPagoPointClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Arrays;
@@ -23,6 +24,9 @@ public class ModulosController {
     private final MercadoPagoPointClient pointClient;
     private final FacturaService facturaService;
 
+    @Value("${app.alertas.mail:}")
+    private String alertasMail = "";
+
     public ModulosController(ModulosService modulos, ArcaClient arcaClient, MercadoPagoPointClient pointClient,
                              FacturaService facturaService) {
         this.modulos = modulos;
@@ -33,7 +37,7 @@ public class ModulosController {
 
     /** activo = prendido; configurado = el servidor tiene lo necesario. Funciona con las dos. */
     public record EstadoModulo(String codigo, String nombre, String descripcion, boolean activo, boolean configurado,
-                               String faltaConfigurar, String padre) {}
+                               String faltaConfigurar, String padre, boolean opcion) {}
 
     @GetMapping("/api/interno/modulos")
     @Operation(summary = "Módulos y si están prendidos")
@@ -65,10 +69,11 @@ public class ModulosController {
             case FACTURACION_BOLETERIA -> null;
             case FACTURACION_ONLINE -> facturaService.puntoVentaOnlineConfigurado() ? null
                     : "Falta el punto de venta de las compras online (AFIP_PUNTO_VENTA_ONLINE).";
-            case RESERVA_EFECTIVO -> null;
+            case RESERVA_EFECTIVO, ICONO_VOUCHER -> null;
+            case MAILS_ALERTA -> !alertasMail.isBlank() ? null : "Falta la dirección de mail en el servidor (ALERTAS_MAIL).";
             case POINT -> pointClient.estaConfigurado() ? null : "Falta el access token de Mercado Pago en el servidor.";
         };
         return new EstadoModulo(m.name(), m.getNombre(), m.getDescripcion(), modulos.activo(m), falta == null, falta,
-                m.getCodigoPadre());
+                m.getCodigoPadre(), m.isOpcion());
     }
 }

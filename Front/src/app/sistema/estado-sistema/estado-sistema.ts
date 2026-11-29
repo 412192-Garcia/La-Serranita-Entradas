@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
-import { LucideCircleAlert, LucideCircleCheck, LucideInfo, LucideRefreshCw } from '@lucide/angular';
+import { LucideBellOff, LucideCircleAlert, LucideCircleCheck, LucideInfo, LucideRefreshCw } from '@lucide/angular';
 import { EstadoSistema, FilaEstado, TarjetaEstado } from '../../models/sistema';
 import { SistemaService } from '../../services/sistema.service';
 import { Spinner } from '../../shared/spinner/spinner';
@@ -14,7 +14,7 @@ const REFRESCO_MS = 60_000;
 /** Sistema > Estado: una tarjeta por área (verde / rojo / gris), con el detalle y a dónde ir a resolverlo. */
 @Component({
   selector: 'app-estado-sistema',
-  imports: [DatePipe, Spinner, LucideCircleCheck, LucideCircleAlert, LucideInfo, LucideRefreshCw],
+  imports: [DatePipe, Spinner, LucideBellOff, LucideCircleCheck, LucideCircleAlert, LucideInfo, LucideRefreshCw],
   templateUrl: './estado-sistema.html',
   styleUrl: './estado-sistema.css',
 })
@@ -77,6 +77,10 @@ export class EstadoSistemaPanel implements OnInit {
 
   alertas(e: EstadoSistema): number {
     return e.tarjetas.filter((t) => t.estado === 'ALERTA').length;
+  }
+
+  irAModulos(): void {
+    this.router.navigateByUrl('/sistema?tab=modulos');
   }
 
   /** El enlace puede traer query params (/sistema?tab=errores&area=PAGOS). */

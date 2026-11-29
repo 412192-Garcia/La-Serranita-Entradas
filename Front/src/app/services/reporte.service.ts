@@ -11,8 +11,8 @@ export class ReporteService {
   constructor(private http: HttpClient) {}
   private apiUrl = `${environment.apiBase}/reportes`;
 
-  getResumen(desde: string, hasta: string): Observable<ReporteResumen> {
-    return this.http.get<ReporteResumen>(`${this.apiUrl}/resumen`, { params: { desde, hasta } });
+  getResumen(desde: string, hasta: string, incluirGratis = false): Observable<ReporteResumen> {
+    return this.http.get<ReporteResumen>(`${this.apiUrl}/resumen`, { params: { desde, hasta, incluirGratis } });
   }
 
   getComprasSinCompletar(desde: string, hasta: string): Observable<ComprasSinCompletar> {

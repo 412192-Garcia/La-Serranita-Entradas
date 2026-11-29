@@ -21,7 +21,14 @@ export class ModulosSistema implements OnInit {
 
   readonly modulos = this.modulosService.modulos;
   /** Módulos principales; sus submódulos se muestran adentro (ver hijos). */
-  readonly principales = computed(() => this.modulos().filter((m) => !m.padre));
+  readonly principales = computed(() => this.modulos().filter((m) => !m.padre && !!m.opcion === (this.vista() === 'opciones')));
+  readonly vista = signal<'modulos' | 'opciones'>('modulos');
+
+  verVista(vista: 'modulos' | 'opciones'): void {
+    this.confirmandoApagar.set(null);
+    this.error.set(null);
+    this.vista.set(vista);
+  }
 
   hijos(codigo: CodigoModulo): EstadoModulo[] {
     return this.modulos().filter((m) => m.padre === codigo);
@@ -36,7 +43,7 @@ export class ModulosSistema implements OnInit {
   }
 
   cambiar(m: EstadoModulo): void {
-    if (m.activo && this.confirmandoApagar() !== m.codigo) {
+    if (m.activo && !m.opcion && this.confirmandoApagar() !== m.codigo) {
       this.confirmandoApagar.set(m.codigo);
       return;
     }

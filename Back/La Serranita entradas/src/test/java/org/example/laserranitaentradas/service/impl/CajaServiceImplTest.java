@@ -1013,6 +1013,46 @@ class CajaServiceImplTest {
     }
 
     @Test
+    void getCajasDelDia_abiertasYCerradas_sinDeshabilitadas() {
+        Usuario usuario = new Usuario();
+        usuario.setNombre("Marta");
+        usuario.setApellido("Gómez");
+        Caja cerrada = cajaAbierta(7L, "5000", 10);
+        cerrada.setUsuario(usuario);
+        cerrada.setDiferencia(new BigDecimal("-200"));
+        Caja deshabilitada = cajaAbierta(8L, "5000", 10);
+        deshabilitada.setUsuario(usuario);
+        deshabilitada.setHabilitada(false);
+        java.time.LocalDate dia = java.time.LocalDate.of(2026, 8, 15);
+        cerrada.setFechaCierre(dia.atTime(18, 0));
+        cerrada.setMontoContado(new BigDecimal("4800"));
+        Caja abierta = cajaAbierta(9L, "5000", 10);
+        abierta.setUsuario(usuario);
+        when(compraRepository.findAllByCajaId(9L)).thenReturn(List.of());
+        when(cajaRepository.findAllByFechaAperturaBetweenOrderByFechaAperturaDesc(
+                dia.atStartOfDay(), dia.atTime(java.time.LocalTime.MAX))).thenReturn(List.of(cerrada, deshabilitada, abierta));
+        Compra venta = compraConMontoFormaEstado("15000", FormaPago.TARJETA, EstadoCompra.VENDIDO_EN_PUERTA);
+        venta.setDetalles(List.of());
+        when(compraRepository.findAllByCajaId(7L)).thenReturn(List.of(venta));
+        when(cierrePosnetRepository.sumMontoPorCaja(List.of(7L, 9L)))
+                .thenReturn(List.<Object[]>of(new Object[]{7L, new BigDecimal("500")}));
+
+        var respuesta = service.getCajasDelDia(dia);
+
+        assertThat(respuesta).extracting("id").containsExactly(7L, 9L);
+        assertThat(respuesta.get(0)).satisfies(c -> {
+            assertThat(c.getEfectivoEnCaja()).isEqualByComparingTo("4800");
+            assertThat(c.getTotalVendido()).isEqualByComparingTo("15000");
+            assertThat(c.getDiferencia()).isEqualByComparingTo("300");
+        });
+        assertThat(respuesta.get(1)).satisfies(c -> {
+            assertThat(c.getFechaCierre()).isNull();
+            assertThat(c.getEfectivoEnCaja()).isEqualByComparingTo("5000");
+            assertThat(c.getDiferencia()).isNull();
+        });
+    }
+
+    @Test
     void getCajasAbiertas_devuelveSoloLasQueSiguenAbiertas_deCualquierUsuario() {
         Usuario usuario1 = new Usuario();
         usuario1.setNombre("Marta");

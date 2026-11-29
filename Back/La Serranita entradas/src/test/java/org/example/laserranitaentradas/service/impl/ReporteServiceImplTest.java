@@ -93,7 +93,7 @@ class ReporteServiceImplTest {
         when(cajaRepository.findIdsDeshabilitadas()).thenReturn(List.of(99L));
         stubReporte(deTurnoDeshabilitado, online);
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getRecaudacionTotal()).isEqualByComparingTo("7000");
         assertThat(resumen.getCantidadCompras()).isEqualTo(1);
@@ -108,7 +108,7 @@ class ReporteServiceImplTest {
         dosTarjetas.setMontoFormaPagoSecundaria(new BigDecimal("4000"));
         stubReporte(dosTarjetas);
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getRecaudacionTotal()).isEqualByComparingTo("10000");
         assertThat(montoDe(resumen, FormaPago.TARJETA)).isEqualByComparingTo("10000");
@@ -125,7 +125,7 @@ class ReporteServiceImplTest {
 
         stubReporte(puerta, online);
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getRecaudacionTotal()).isEqualByComparingTo("17000");
         assertThat(resumen.getCantidadCompras()).isEqualTo(2);
@@ -138,12 +138,12 @@ class ReporteServiceImplTest {
 
         stubReporte(preventa);
 
-        ReporteResumenDTO enero = service.generarResumen(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
+        ReporteResumenDTO enero = service.generarResumen(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), false);
         assertThat(enero.getRecaudacionTotal()).isEqualByComparingTo("12000");
         assertThat(enero.getPersonasIngresadas()).isZero();
 
         stubReporte(preventa);
-        ReporteResumenDTO marzo = service.generarResumen(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31));
+        ReporteResumenDTO marzo = service.generarResumen(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31), false);
         assertThat(marzo.getRecaudacionTotal()).isEqualByComparingTo("0");
         assertThat(marzo.getPersonasIngresadas()).isEqualTo(2);
         assertThat(pasesValidados(marzo, MARZO)).isEqualTo(2);
@@ -158,14 +158,14 @@ class ReporteServiceImplTest {
         Compra reserva = efectivoUsada("9000", sabado, domingo.atTime(15, 0));
 
         stubReporte(reserva);
-        ReporteResumenDTO soloSabado = service.generarResumen(sabado, sabado);
+        ReporteResumenDTO soloSabado = service.generarResumen(sabado, sabado, false);
         assertThat(soloSabado.getRecaudacionTotal()).isEqualByComparingTo("0");
         assertThat(soloSabado.getPersonasIngresadas()).isZero();
         assertThat(pasesReservados(soloSabado, sabado)).isEqualTo(2);
         assertThat(pasesValidados(soloSabado, sabado)).isZero();
 
         stubReporte(reserva);
-        ReporteResumenDTO soloDomingo = service.generarResumen(domingo, domingo);
+        ReporteResumenDTO soloDomingo = service.generarResumen(domingo, domingo, false);
         assertThat(soloDomingo.getRecaudacionTotal()).isEqualByComparingTo("9000");
         assertThat(soloDomingo.getPersonasIngresadas()).isEqualTo(2);
         assertThat(pasesReservados(soloDomingo, domingo)).isZero();
@@ -183,7 +183,7 @@ class ReporteServiceImplTest {
                 .monto(new BigDecimal("10000")).cantidadVentas(1).build();
         when(ajusteCajaRepository.findAllDeCajasAbiertasEntre(any(), any())).thenReturn(List.of(ajuste));
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(montoForma(resumen, FormaPago.EFECTIVO_BOLETERIA)).isEqualByComparingTo("0");
         assertThat(montoForma(resumen, FormaPago.TARJETA)).isEqualByComparingTo("10000");
@@ -202,10 +202,46 @@ class ReporteServiceImplTest {
         reservaSinCobrar.setFechaVisita(DIA.plusDays(7));
         stubReporte(puerta, reservaCobradaHoy, online, onlineDeOtroDia, reservaSinCobrar);
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getEntradasCobradasParque()).isEqualTo(4);
         assertThat(resumen.getEntradasCobradasWeb()).isEqualTo(2);
+    }
+
+    @Test
+    void generarResumen_entradasGratis_noCuentanEnLasPagasPeroSiEnElTotal() {
+        Compra puerta = ventaPuerta("10000", FormaPago.EFECTIVO_BOLETERIA, DIA);
+        Compra anticipada = mpUsada("9000", DIA, DIA, DIA.atTime(11, 0));
+        for (Compra compra : List.of(puerta, anticipada)) {
+            CompraDetalle gratis = new CompraDetalle();
+            gratis.setCompra(compra);
+            gratis.setTipoEntrada(TipoEntrada.builder().id(77L).nombre("Menor").tipo(Tipo.ENTRADA)
+                    .precio(BigDecimal.ZERO).build());
+            gratis.setCantidad(3);
+            List<CompraDetalle> detalles = new ArrayList<>(compra.getDetalles());
+            detalles.add(gratis);
+            compra.setDetalles(detalles);
+        }
+        stubReporte(puerta, anticipada);
+
+        ReporteResumenDTO pagas = service.generarResumen(DIA, DIA, false);
+        stubReporte(puerta, anticipada);
+        ReporteResumenDTO todas = service.generarResumen(DIA, DIA, true);
+
+        AfluenciaDiariaDTO diaPagas = afluencia(pagas, DIA);
+        AfluenciaDiariaDTO diaTodas = afluencia(todas, DIA);
+        assertThat(diaPagas.getPasesVendidosBoleteria()).isEqualTo(diaTodas.getPasesVendidosBoleteria() - 3).isPositive();
+        assertThat(diaPagas.getPasesValidadosAnticipada()).isEqualTo(diaTodas.getPasesValidadosAnticipada() - 3).isPositive();
+        assertThat(diaPagas.getPasesVendidosAnticipada()).isEqualTo(diaTodas.getPasesVendidosAnticipada() - 3).isPositive();
+        assertThat(diaPagas.getPasesCompradosAnticipada()).isEqualTo(diaTodas.getPasesCompradosAnticipada() - 3).isPositive();
+        assertThat(pagas.getPersonasIngresadas()).isEqualTo(todas.getPersonasIngresadas() - 6);
+        assertThat(pagas.getEntradasCobradasParque()).isEqualTo(todas.getEntradasCobradasParque() - 3);
+        assertThat(pagas.getEntradasCobradasWeb()).isEqualTo(todas.getEntradasCobradasWeb() - 3);
+        assertThat(pagas.getEntradasVendidasBoleteria()).isEqualTo(todas.getEntradasVendidasBoleteria() - 3);
+        assertThat(pagas.getEntradasVendidasAnticipada()).isEqualTo(todas.getEntradasVendidasAnticipada() - 3);
+        assertThat(pagas.getDesglosePorTipo()).isEqualTo(todas.getDesglosePorTipo());
+        assertThat(pagas.getIngresosPorTipo()).extracting("nombre").contains("Menor");
+        assertThat(pagas.getRecaudacionTotal()).isEqualByComparingTo(todas.getRecaudacionTotal());
     }
 
     @Test
@@ -220,7 +256,7 @@ class ReporteServiceImplTest {
                 .monto(new BigDecimal("10000")).cantidadVentas(1).lineas(java.util.Map.of(1L, 2)).build();
         when(ajusteCajaRepository.findAllDeCajasAbiertasEntre(any(), any())).thenReturn(List.of(quitaUnaVenta, mueveUnaVenta));
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getEntradasCobradasParque()).isEqualTo(2);
     }
@@ -237,8 +273,8 @@ class ReporteServiceImplTest {
 
         stubReporte(pagadaAlOtroDia);
 
-        assertThat(service.generarResumen(DIA, DIA).getRecaudacionTotal()).isEqualByComparingTo("8000");
-        assertThat(service.generarResumen(DIA.minusDays(1), DIA.minusDays(1)).getRecaudacionTotal()).isEqualByComparingTo("0");
+        assertThat(service.generarResumen(DIA, DIA, false).getRecaudacionTotal()).isEqualByComparingTo("8000");
+        assertThat(service.generarResumen(DIA.minusDays(1), DIA.minusDays(1), false).getRecaudacionTotal()).isEqualByComparingTo("0");
     }
 
     @Test
@@ -253,7 +289,7 @@ class ReporteServiceImplTest {
 
         stubReporte(cancelada, reembolsada, pendiente, pagada);
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
         java.util.Map<EstadoCompra, Long> porEstado = resumen.getComprasPorEstado().stream()
                 .collect(java.util.stream.Collectors.toMap(
                         org.example.laserranitaentradas.model.dto.ComprasPorEstadoDTO::getEstado,
@@ -280,7 +316,7 @@ class ReporteServiceImplTest {
 
         stubReporte(noShow);
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
         assertThat(resumen.getRecaudacionTotal()).isEqualByComparingTo("0");
         assertThat(resumen.getPersonasIngresadas()).isZero();
         assertThat(pasesReservados(resumen, DIA)).isEqualTo(2);
@@ -292,12 +328,12 @@ class ReporteServiceImplTest {
         Compra regalo = mpUsada("8000", ENERO, null, MARZO.atTime(16, 0));
 
         stubReporte(regalo);
-        ReporteResumenDTO enero = service.generarResumen(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
+        ReporteResumenDTO enero = service.generarResumen(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), false);
         assertThat(enero.getRecaudacionTotal()).isEqualByComparingTo("8000");
         assertThat(enero.getPersonasIngresadas()).isZero();
 
         stubReporte(regalo);
-        ReporteResumenDTO marzo = service.generarResumen(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31));
+        ReporteResumenDTO marzo = service.generarResumen(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31), false);
         assertThat(marzo.getRecaudacionTotal()).isEqualByComparingTo("0");
         assertThat(marzo.getPersonasIngresadas()).isEqualTo(2);
         assertThat(pasesValidados(marzo, MARZO)).isEqualTo(2);
@@ -315,7 +351,7 @@ class ReporteServiceImplTest {
         Compra cuarentaDias = mpUsada("5000", DIA.minusDays(40), DIA, DIA.atTime(13, 0));
 
         stubReporte(cincoDias, mismoDia, cuarentaDias);
-        ReporteResumenDTO resumen = service.generarResumen(DIA.minusDays(60), DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA.minusDays(60), DIA, false);
 
         // Cada compra trae 2 pases (ver base()).
         assertThat(anticipacion(resumen, "Mismo día")).isEqualTo(2);
@@ -332,7 +368,7 @@ class ReporteServiceImplTest {
         Compra sinUsar = mpAprobada("5000", DIA.minusDays(5), DIA);
 
         stubReporte(sinUsar);
-        ReporteResumenDTO resumen = service.generarResumen(DIA.minusDays(60), DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA.minusDays(60), DIA, false);
 
         assertThat(resumen.getAnticipacionCompra()).allSatisfy(t -> assertThat(t.getCantidad()).isZero());
     }
@@ -345,7 +381,7 @@ class ReporteServiceImplTest {
         Compra puerta = ventaPuerta("3000", FormaPago.EFECTIVO_BOLETERIA, ENERO);
 
         stubReporte(anticipada, puerta);
-        ReporteResumenDTO resumen = service.generarResumen(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31));
+        ReporteResumenDTO resumen = service.generarResumen(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31), false);
 
         assertThat(pasesComprados(resumen, ENERO)).isEqualTo(2);
         // En marzo se la espera (demanda), pero no se compró nada ese día.
@@ -360,7 +396,7 @@ class ReporteServiceImplTest {
         conPromo.setDescuentoAplicado(new BigDecimal("500"));
 
         stubReporte(conPromo);
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getUsoCupones()).isEmpty();
         // El total general de descuentos sí lo incluye: son cosas distintas a propósito.
@@ -378,7 +414,7 @@ class ReporteServiceImplTest {
         conCupon.setCupon(cupon);
 
         stubReporte(conCupon);
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getUsoCupones()).singleElement().satisfies(u -> {
             assertThat(u.getEtiqueta()).isEqualTo("VERANO · 15%");
@@ -409,7 +445,7 @@ class ReporteServiceImplTest {
         c2.setCupon(b);
 
         stubReporte(c1, c2);
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getUsoCupones()).singleElement().satisfies(u -> {
             assertThat(u.getEtiqueta()).isEqualTo("La Voz · 20%");
@@ -429,7 +465,7 @@ class ReporteServiceImplTest {
         venta.setDescuentoAplicado(new BigDecimal("500"));
 
         stubReporte(venta);
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         // El desglose tiene que coincidir con lo cobrado.
         assertThat(resumen.getDesglosePorTipo()).singleElement().satisfies(fila ->
@@ -448,7 +484,7 @@ class ReporteServiceImplTest {
         anticipada.setFechaCreacion(MARZO.atTime(20, 15));
 
         stubReporte(puerta, anticipada);
-        ReporteResumenDTO resumen = service.generarResumen(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31));
+        ReporteResumenDTO resumen = service.generarResumen(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), false);
 
         // Las 168 combinaciones (7 días x 24 horas) siempre están, haya o no ventas en cada una.
         assertThat(resumen.getVentasPorHora()).hasSize(7 * 24);
@@ -485,7 +521,7 @@ class ReporteServiceImplTest {
         todosAusentes.getDetalles().get(0).setCantidadAusente(2);
         stubReporte(online, puerta, conAusente, todosAusentes);
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getIngresosPorHora()).hasSize(24);
         assertThat(resumen.getIngresosPorHora().get(11)).extracting(i -> i.getCantidadCompras(), i -> i.getCantidadEntradas())
@@ -523,7 +559,7 @@ class ReporteServiceImplTest {
         Compra puerta = ventaPuerta("10000", FormaPago.EFECTIVO_BOLETERIA, DIA);
         stubReporte(online, alLlegar, sinCobrar, puerta);
 
-        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA);
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
         assertThat(resumen.getAnticipadasPorPago()).extracting(a -> a.getClave(), a -> a.getCantidad(), a -> a.getEntradas())
                 .containsExactly(tuple("ONLINE", 1L, 2L), tuple("AL_LLEGAR", 1L, 2L), tuple("SIN_COBRAR", 1L, 2L));

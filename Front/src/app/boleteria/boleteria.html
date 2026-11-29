@@ -141,6 +141,22 @@
       }
     }
 
+    @if (esAdmin()) {
+      <div class="grupo-filtro" data-tour="descargar">
+        <span class="etiqueta-filtro">Descargar planilla</span>
+        <div class="chips">
+          <button type="button" class="btn-filtro btn-descargar" [disabled]="exportando() !== null" (click)="descargar('compras')">
+            <svg lucideDownload [strokeWidth]="2" aria-hidden="true"></svg>
+            {{ exportando() === 'compras' ? 'Generando…' : 'Compras' }}
+          </button>
+          <button type="button" class="btn-filtro btn-descargar" [disabled]="exportando() !== null" (click)="descargar('clientes')">
+            <svg lucideDownload [strokeWidth]="2" aria-hidden="true"></svg>
+            {{ exportando() === 'clientes' ? 'Generando…' : 'Clientes' }}
+          </button>
+        </div>
+      </div>
+    }
+
     <!-- Al final, para que al aparecer no corra los filtros a otra fila. -->
     @if (!busqueda.filtrosEnDefecto()) {
       <button type="button" class="btn-restablecer" (click)="busqueda.restablecerFiltros()">Restablecer filtros</button>

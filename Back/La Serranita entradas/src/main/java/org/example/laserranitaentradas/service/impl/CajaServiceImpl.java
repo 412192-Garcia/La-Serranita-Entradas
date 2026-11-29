@@ -4,6 +4,7 @@ import jakarta.transaction.Transactional;
 import org.example.laserranitaentradas.model.dto.AjusteCajaRequestDTO;
 import org.example.laserranitaentradas.model.dto.AjusteCajaResponseDTO;
 import org.example.laserranitaentradas.model.dto.CajaAbiertaDTO;
+import org.example.laserranitaentradas.model.dto.CajaDelDiaDTO;
 import org.example.laserranitaentradas.model.dto.CajaDetalleAbiertaDTO;
 import org.example.laserranitaentradas.model.dto.CajaResponseDTO;
 import org.example.laserranitaentradas.model.dto.CajaResumenReporteDTO;
@@ -742,9 +743,7 @@ public class CajaServiceImpl implements CajaService {
                     // EFECTIVO_BOLETERIA.
                     List<Compra> compras = compraRepository.findAllByCajaId(caja.getId());
                     List<AjusteCaja> ajustes = ajusteCajaRepository.findAllByCajaIdOrderByFechaAsc(caja.getId());
-                    BigDecimal totalVendido = sumVentasPorFormaPago(compras, FormaPago.EFECTIVO_BOLETERIA)
-                            .add(sumVentasPorFormaPago(compras, FormaPago.TARJETA))
-                            .add(sumVentasPorFormaPago(compras, FormaPago.MERCADO_PAGO_QR));
+                    BigDecimal totalVendido = totalVendido(compras);
                     return CajaAbiertaDTO.builder()
                             .id(caja.getId())
                             .usuarioNombre(caja.getUsuario().getNombre() + " " + caja.getUsuario().getApellido())
@@ -754,6 +753,48 @@ public class CajaServiceImpl implements CajaService {
                             .totalEntradasPagas(contarEntradasPagas(compras, ajustes))
                             .efectivoEnCaja(calcularMontoEsperado(caja, compras,
                                     retiroCajaRepository.findAllByCajaIdOrderByFechaAsc(caja.getId()), ajustes))
+                            .controlOmitido(caja.getControlOmitido())
+                            .build();
+                })
+                .toList();
+    }
+
+    private BigDecimal totalVendido(List<Compra> compras) {
+        return sumVentasPorFormaPago(compras, FormaPago.EFECTIVO_BOLETERIA)
+                .add(sumVentasPorFormaPago(compras, FormaPago.TARJETA))
+                .add(sumVentasPorFormaPago(compras, FormaPago.MERCADO_PAGO_QR));
+    }
+
+    @Override
+    public List<CajaDelDiaDTO> getCajasDelDia(LocalDate fecha) {
+        List<Caja> cajas = cajaRepository.findAllByFechaAperturaBetweenOrderByFechaAperturaDesc(
+                        fecha.atStartOfDay(), fecha.atTime(LocalTime.MAX)).stream()
+                .filter(Caja::estaHabilitada)
+                .toList();
+        Map<Long, BigDecimal> difPosnet = diferenciaPosnetPorCaja(cajas.stream().map(Caja::getId).toList());
+        return cajas.stream()
+                .map(caja -> {
+                    List<Compra> compras = compraRepository.findAllByCajaId(caja.getId());
+                    List<AjusteCaja> ajustes = ajusteCajaRepository.findAllByCajaIdOrderByFechaAsc(caja.getId());
+                    boolean abierta = caja.getFechaCierre() == null;
+                    BigDecimal neto = null;
+                    if (!abierta && !Boolean.TRUE.equals(caja.getControlOmitido())) {
+                        BigDecimal efectivo = caja.getDiferencia() != null ? caja.getDiferencia() : BigDecimal.ZERO;
+                        neto = efectivo.add(difPosnet.getOrDefault(caja.getId(), BigDecimal.ZERO));
+                    }
+                    return CajaDelDiaDTO.builder()
+                            .id(caja.getId())
+                            .usuarioNombre(caja.getUsuario().getNombre() + " " + caja.getUsuario().getApellido())
+                            .fechaApertura(caja.getFechaApertura())
+                            .fechaCierre(caja.getFechaCierre())
+                            .totalVendido(totalVendido(compras))
+                            .montoInicial(caja.getMontoInicial())
+                            .totalEntradasPagas(contarEntradasPagas(compras, ajustes))
+                            .efectivoEnCaja(abierta
+                                    ? calcularMontoEsperado(caja, compras,
+                                            retiroCajaRepository.findAllByCajaIdOrderByFechaAsc(caja.getId()), ajustes)
+                                    : caja.getMontoContado())
+                            .diferencia(neto)
                             .controlOmitido(caja.getControlOmitido())
                             .build();
                 })

@@ -6,6 +6,26 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+- Hoy: "Entradas" (ahora "Entradas pagas"), "Anticipadas para hoy" y las entradas de las recaudaciones
+  ya no cuentan menores gratis ni bonificadas. Esas se siguen viendo en "Ingresos por tipo de entrada".
+- Hoy: arriba se puede elegir el día a ver (por ejemplo, ayer). En vez de las cajas
+  abiertas ahora se ven las cajas que se abrieron ese día, estén abiertas o cerradas; al tocar
+  una se despliega su detalle ahí mismo.
+- Reportes: los totales de entradas cuentan sólo las pagas; los desgloses por tipo muestran todas. En
+  el filtro de fechas (y en Comparación), "Incluir gratis" suma los menores y las bonificadas. La
+  recaudación no cambia.
+- Configuración, Cupones: cada lote tiene un botón "Descargar planilla" con todos sus códigos, si
+  están disponibles, usados o vencidos, y en qué compras se usaron.
+- Control de Accesos (sólo admin): en los filtros, "Descargar planilla" baja en Excel las compras o
+  los clientes de lo que se está viendo (el día elegido o todas las fechas) con los filtros aplicados.
+  La de clientes trae una fila por persona con su contacto, cuántas veces compró y cuánto pagó.
+- Una dirección que no existe en la app ahora lleva a la compra de entradas en vez de dar error
+  (aparecían en Sistema > Errores como "NG04002").
+- Vouchers: el papel puede llevar un icono de hamburguesa arriba del título. Viene apagado y se prende en
+  Sistema > Módulos, en la nueva pestaña "Opciones".
+- Sistema: en Módulos, pestaña "Opciones", se pueden apagar los mails de alerta (por ejemplo, durante un
+  mantenimiento). Mientras están apagados, Estado lo avisa arriba; al prenderlos llega lo que siga en rojo.
+
 ## 0.10.10 — 2026-11-10
 
 - POS y Cajas: el precio especial por pagar en efectivo ya no se aplica cuando la venta se paga con dos

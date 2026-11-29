@@ -35,6 +35,8 @@ public interface CajaRepository extends JpaRepository<Caja, Long>, JpaSpecificat
     /** Todas las cajas abiertas ahora mismo, sin importar de qué boletero — para el dashboard del admin. */
     List<Caja> findAllByFechaCierreIsNullOrderByFechaAperturaAsc();
 
+    List<Caja> findAllByFechaAperturaBetweenOrderByFechaAperturaDesc(LocalDateTime desde, LocalDateTime hasta);
+
     /** Cajas abiertas antes de hoy (aviso CAJA_ATRASADA). */
     List<Caja> findAllByFechaCierreIsNullAndFechaAperturaBefore(LocalDateTime limite);
 

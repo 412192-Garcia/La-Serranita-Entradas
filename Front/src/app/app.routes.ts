@@ -70,4 +70,7 @@ export const routes: Routes = [
     // Monitoreo: sólo soporte de la app, no el admin del parque (igual que en el backend).
     canActivate: [rolGuard(['SUPERADMIN'])],
   },
+
+  // Cualquier otra ruta (links viejos, archivos que piden bots o Safari) va a la compra.
+  { path: '**', redirectTo: 'entradas' },
 ];

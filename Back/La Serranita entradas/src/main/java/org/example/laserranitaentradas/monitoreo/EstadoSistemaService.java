@@ -122,7 +122,8 @@ public class EstadoSistemaService {
         tarjetas.add(seguro("tareas", "Tareas programadas", this::tareas));
         tarjetas.add(seguro("rendimiento", "Rendimiento", this::rendimiento));
         tarjetas.add(seguro("servidor", "Servidor", this::servidor));
-        return new EstadoSistemaDTO(LocalDateTime.now(AuditoriaService.ZONA).withNano(0), tarjetas);
+        return new EstadoSistemaDTO(LocalDateTime.now(AuditoriaService.ZONA).withNano(0), tarjetas,
+                !alertasMail.isBlank() && !modulos.activo(Modulo.MAILS_ALERTA));
     }
 
     /** Para la campanita: una entrada por tarjeta en ALERTA. */
@@ -452,7 +453,8 @@ public class EstadoSistemaService {
         detalles.add("Memoria: " + tamanio(rt.totalMemory() - rt.freeMemory()) + " en uso de " + tamanio(rt.maxMemory()));
         Duration prendido = Duration.ofMillis(ManagementFactory.getRuntimeMXBean().getUptime());
         detalles.add("Prendido hace " + (prendido.toDays() > 0 ? prendido.toDays() + " d " : "") + prendido.toHoursPart() + " h " + prendido.toMinutesPart() + " min");
-        detalles.add(alertasMail.isBlank() ? "Alertas por mail: apagadas (falta ALERTAS_MAIL)" : "Alertas por mail a " + alertasMail);
+        detalles.add(alertasMail.isBlank() ? "Alertas por mail: apagadas (falta ALERTAS_MAIL)"
+                : !modulos.activo(Modulo.MAILS_ALERTA) ? "Alertas por mail: apagadas desde Sistema > Módulos > Opciones" : "Alertas por mail a " + alertasMail);
         detalles.add(latidoUrl.isBlank() ? "Monitor externo: sin latido (falta ALERTAS_LATIDO_URL)" : "Monitor externo: latido cada 5 min");
         BuildProperties b = build.getIfAvailable();
         if (b != null && b.getTime() != null) {

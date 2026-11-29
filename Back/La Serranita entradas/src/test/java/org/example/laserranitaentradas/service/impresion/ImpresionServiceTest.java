@@ -22,6 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -34,7 +35,10 @@ class ImpresionServiceTest {
     @Mock private FacturaRepository facturaRepository;
     @Mock private ComprobanteFacturaService comprobanteService;
     @Mock private TicketEscPosGenerator escPos;
+    @Mock private org.example.laserranitaentradas.service.ModulosService modulos;
     @Mock private PlatformTransactionManager transactionManager;
+
+    @Mock private org.example.laserranitaentradas.repository.VoucherRepository voucherRepository;
 
     private ImpresionService service;
     private TrabajoImpresion guardado;
@@ -42,7 +46,7 @@ class ImpresionServiceTest {
     @BeforeEach
     void setUp() {
         service = new ImpresionService(trabajoRepository, facturaRepository, comprobanteService, escPos,
-                org.mockito.Mockito.mock(org.example.laserranitaentradas.repository.VoucherRepository.class), transactionManager);
+                voucherRepository, modulos, transactionManager);
         when(facturaRepository.findById(1L)).thenReturn(Optional.of(Factura.builder().id(1L).build()));
         when(trabajoRepository.save(any(TrabajoImpresion.class))).thenAnswer(inv -> {
             guardado = inv.getArgument(0);
@@ -101,6 +105,24 @@ class ImpresionServiceTest {
         verify(escPos, never()).generar(any());
         verify(trabajoRepository, never()).marcarEnviado(any(), any(), any(), any(), any());
         verify(trabajoRepository).registrarResultado(eq(50L), eq(EstadoTrabajoImpresion.ERROR), any(), any(), any());
+    }
+
+    @Test
+    void voucher_llevaIconoSegunLaOpcion() {
+        var voucher = org.example.laserranitaentradas.model.entity.Voucher.builder().id(3L).codigo("M-3")
+                .tipo(org.example.laserranitaentradas.model.entity.TipoVoucher.CANTINA).descripcion("")
+                .monto(java.math.BigDecimal.TEN).build();
+        when(escPos.generarVoucher(any(), anyBoolean())).thenReturn(new byte[]{1});
+        when(voucherRepository.findById(3L)).thenReturn(Optional.of(voucher));
+        service.conectarAgente("PC Entrada", Set.of("Boletería"));
+
+        service.imprimirVoucher(3L, "Boletería");
+        verify(escPos).generarVoucher(any(), eq(false));
+
+        when(modulos.activo(org.example.laserranitaentradas.model.entity.Modulo.ICONO_VOUCHER)).thenReturn(true);
+        guardado = null;
+        service.imprimirVoucher(3L, "Boletería");
+        verify(escPos).generarVoucher(any(), eq(true));
     }
 
     @Test

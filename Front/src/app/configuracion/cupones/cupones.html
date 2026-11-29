@@ -250,6 +250,9 @@
                 <input type="date" class="input-edicion" [ngModel]="vencimientoLote()" (ngModelChange)="vencimientoLote.set($event)" />
               </label>
               <button type="button" class="btn-secundario btn-mini" [disabled]="accionandoLote()" (click)="guardarVencimientoLote(l)">Cambiar vencimiento</button>
+              <button type="button" class="btn-secundario btn-mini btn-con-icono" [disabled]="exportandoLote()" (click)="exportarLote(l)">
+                <svg lucideDownload [strokeWidth]="2" aria-hidden="true"></svg> {{ exportandoLote() ? 'Generando…' : 'Descargar planilla' }}
+              </button>
             </div>
             @if (errorAccionLote()) {
               <p class="alerta-error">{{ errorAccionLote() }}</p>

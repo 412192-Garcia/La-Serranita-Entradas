@@ -5,19 +5,32 @@
     descripcion="Un vistazo rápido a cómo viene el día."
     [pasosTutorial]="pasosTutorial" />
 
+  <div class="selector-dia" data-tour="selector-dia">
+    <button type="button" class="btn-dia-flecha" aria-label="Día anterior" (click)="moverDia(-1)">
+      <svg lucideChevronLeft size="20"></svg>
+    </button>
+    <input type="date" aria-label="Día a ver" [max]="hoy()" [ngModel]="dia()" (ngModelChange)="elegirDia($event)" />
+    <button type="button" class="btn-dia-flecha" aria-label="Día siguiente" [disabled]="esHoy()" (click)="moverDia(1)">
+      <svg lucideChevronRight size="20"></svg>
+    </button>
+    @if (!esHoy()) {
+      <button type="button" class="btn-volver-hoy" (click)="elegirDia(hoy())">Volver a hoy</button>
+    }
+  </div>
+
   @if (error()) {
     <p class="alerta-error">{{ error() }}</p>
   }
 
   <div data-tour="resumen-hoy">
-  @if (cargando()) {
+  @if (cargando() && !resumen()) {
     <div class="tarjeta">
       <app-spinner />
     </div>
   } @else if (resumen(); as r) {
     <div class="tarjeta tarjeta-kpis-hoy">
       <div class="kpi-principal">
-        <h2>Entradas</h2>
+        <h2>Entradas pagas</h2>
         <p class="kpi-numero">{{ r.personasIngresadas }}</p>
         @let personas = desglosePersonasHoy(r);
         <p class="ayuda">
@@ -25,7 +38,7 @@
         </p>
       </div>
       <div>
-        <h2>Anticipadas para hoy</h2>
+        <h2>{{ esHoy() ? 'Anticipadas para hoy' : 'Anticipadas para ese día' }}</h2>
         <p class="kpi-numero kpi-numero-secundario">{{ anticipadasParaHoy(r) }}</p>
       </div>
     </div>
@@ -70,29 +83,48 @@
   }
   </div>
 
-  <div class="tarjeta" data-tour="cajas-abiertas">
-    <h2>Cajas abiertas ahora</h2>
-    @if (cargandoCajas()) {
+  <div class="tarjeta" data-tour="cajas-del-dia">
+    <h2>{{ esHoy() ? 'Cajas de hoy' : 'Cajas de ese día' }}</h2>
+    @if (cargandoCajas() && cajas().length === 0) {
       <app-spinner />
-    } @else if (cajasAbiertas().length === 0) {
-      <p class="ayuda">No hay ninguna caja abierta en este momento.</p>
+    } @else if (errorCajas()) {
+      <p class="alerta-error">No se pudieron cargar las cajas.</p>
+    } @else if (cajas().length === 0) {
+      <p class="ayuda">{{ esHoy() ? 'Todavía no se abrió ninguna caja.' : 'No se abrió ninguna caja ese día.' }}</p>
     } @else {
       <div class="tabla-simple">
-        <div class="fila-simple fila-simple-cajas-abiertas fila-simple-header">
-          <span>Boletero</span><span>Abrió</span><span>Inicial</span><span>Vendido hasta ahora</span><span>Entradas</span><span>Efectivo en caja</span>
+        <div class="fila-simple fila-simple-cajas-dia fila-simple-header">
+          <span>Boletero</span><span>Horario</span><span>Inicial</span><span>Vendido</span><span>Entradas</span><span>Efectivo en caja</span><span>Diferencia</span>
         </div>
-        @for (c of cajasAbiertas(); track c.id) {
-          <div class="fila-simple fila-simple-cajas-abiertas fila-compacta fila-clickable" (click)="abrirCaja(c.id)">
+        @for (c of cajas(); track c.id) {
+          <div class="fila-simple fila-simple-cajas-dia fila-compacta fila-clickable" [class.fila-expandida]="cajaExpandidaId() === c.id" (click)="verCaja(c)">
             <span class="fc-titulo">
               {{ c.usuarioNombre }}
+              @if (!c.fechaCierre) { <span class="badge badge-abierta">Abierta</span> }
               @if (c.controlOmitido) { <span class="badge badge-sin-control" title="Se vendió sin la apertura formal de caja">Sin control</span> }
             </span>
-            <span class="fc-dato" data-label="Abrió">{{ c.fechaApertura | date: 'HH:mm' }}</span>
+            <span class="fc-dato" data-label="Horario">{{ c.fechaApertura | date: 'HH:mm' }}@if (c.fechaCierre) { a {{ c.fechaCierre | date: (c.fechaCierre.slice(0, 10) === dia() ? 'HH:mm' : 'dd/MM HH:mm') }}}</span>
             <span class="fc-oculto" data-label="Inicial">{{ c.controlOmitido ? '—' : (c.montoInicial | pesos) }}</span>
-            <span class="fc-principal" data-label="Vendido hasta ahora">{{ c.totalVendido | pesos }}</span>
+            <span class="fc-principal" data-label="Vendido">{{ c.totalVendido | pesos }}</span>
             <span class="fc-dato" data-label="Entradas">{{ c.totalEntradasPagas }}</span>
-            <span class="fc-dato" data-label="Efectivo en caja">{{ c.controlOmitido ? '—' : (c.efectivoEnCaja | pesos) }}</span>
+            <span class="fc-dato" data-label="Efectivo en caja">{{ c.controlOmitido || c.efectivoEnCaja === null ? '—' : (c.efectivoEnCaja | pesos) }}</span>
+            <span class="fc-dato" data-label="Diferencia" [class.diferencia-faltante]="(c.diferencia ?? 0) < 0" [class.diferencia-sobrante]="(c.diferencia ?? 0) > 0">{{ c.diferencia === null ? '—' : (c.diferencia | pesos) }}</span>
           </div>
+          @if (cajaExpandidaId() === c.id) {
+            <div class="fila-detalle-expandida">
+              <button type="button" class="btn-volver-detalle" (click)="cerrarDetalle()">
+                <svg lucideArrowLeft [strokeWidth]="2" aria-hidden="true"></svg>
+                {{ c.usuarioNombre }}
+              </button>
+              @if (cargandoDetalle()) {
+                <app-spinner />
+              } @else if (cierre(); as det) {
+                <app-resumen-cierre [caja]="det" [mostrarAcciones]="false" />
+              } @else {
+                <app-caja-operaciones [cajaId]="c.id" (cambios)="cargar()" />
+              }
+            </div>
+          }
         }
       </div>
     }

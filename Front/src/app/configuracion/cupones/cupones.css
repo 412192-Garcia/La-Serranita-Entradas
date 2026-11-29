@@ -303,3 +303,11 @@
     margin: -10px 0;
   }
 }
+
+.btn-con-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-con-icono svg { width: 15px; height: 15px; }

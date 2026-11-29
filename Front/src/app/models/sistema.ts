@@ -2,6 +2,8 @@
 export interface EstadoSistema {
   generado: string;
   tarjetas: TarjetaEstado[];
+  /** Los mails de alerta se apagaron desde Módulos > Opciones. */
+  alertasSilenciadas?: boolean;
 }
 
 export interface TarjetaEstado {

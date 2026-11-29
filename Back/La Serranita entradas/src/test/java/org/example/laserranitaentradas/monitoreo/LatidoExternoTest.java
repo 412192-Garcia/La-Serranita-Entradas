@@ -31,7 +31,8 @@ class LatidoExternoTest {
         int puerto = servidor.getAddress().getPort();
 
         alertas = new AlertasService(mock(EstadoSistemaService.class), mock(EstadoAlertaRepository.class),
-                mock(JavaMailSender.class), mock(EstadoMails.class), mock(DataSource.class));
+                mock(JavaMailSender.class), mock(EstadoMails.class), mock(DataSource.class),
+                mock(org.example.laserranitaentradas.service.ModulosService.class));
         ReflectionTestUtils.setField(alertas, "puerto", puerto);
         ReflectionTestUtils.setField(alertas, "latidoUrl", "http://localhost:" + puerto + "/ping");
     }

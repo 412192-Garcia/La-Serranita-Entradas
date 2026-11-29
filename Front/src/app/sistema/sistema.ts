@@ -54,7 +54,7 @@ const PASOS_POR_TAB: Record<Tab, TourStep[]> = {
     {
       selector: '[data-tour="modulos-sistema"]',
       titulo: 'Módulos',
-      texto: 'Prendé o apagá la facturación, las reservas a pagar en el parque y el cobro con Point.',
+      texto: 'Prendé o apagá la facturación, las reservas a pagar en el parque y el cobro con Point. En Opciones están los ajustes chicos.',
     },
   ],
 };

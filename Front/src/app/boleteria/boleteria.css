@@ -224,6 +224,16 @@
 
 .btn-filtro:hover { border-color: var(--color-primary); }
 
+.btn-descargar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-descargar svg { width: 15px; height: 15px; }
+
+.btn-descargar:disabled { opacity: 0.6; cursor: default; }
+
 .btn-filtro.activo {
   border-color: var(--color-primary);
   background-color: var(--color-primary);
