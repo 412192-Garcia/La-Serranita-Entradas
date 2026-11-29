@@ -23,6 +23,8 @@ número y el CI la usa como nota de la Release de GitHub.
   (aparecían en Sistema > Errores como "NG04002").
 - Vouchers: el papel puede llevar un icono de hamburguesa arriba del título. Viene apagado y se prende en
   Sistema > Módulos, en la nueva pestaña "Opciones".
+- Sistema: en Módulos, pestaña "Opciones", se pueden apagar los mails de alerta (por ejemplo, durante un
+  mantenimiento). Mientras están apagados, Estado lo avisa arriba; al prenderlos llega lo que siga en rojo.
 
 ## 0.10.10 — 2026-11-10
 

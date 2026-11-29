@@ -18,6 +18,13 @@
     <p class="alerta">{{ err }}</p>
   } @else if (estado(); as e) {
     <p class="ayuda">Actualizado {{ e.generado | date: 'dd/MM/yyyy HH:mm' }} · se actualiza solo cada minuto.</p>
+    @if (e.alertasSilenciadas) {
+      <div class="aviso-silenciadas" role="status">
+        <svg lucideBellOff [strokeWidth]="2" aria-hidden="true"></svg>
+        <span>Los mails de alerta están apagados. Se prenden en Módulos, pestaña Opciones.</span>
+        <button type="button" class="btn-secundario" (click)="irAModulos()">Ir a Módulos</button>
+      </div>
+    }
     <div class="grilla-estado">
       @for (t of e.tarjetas; track t.clave) {
         <div class="tarjeta-estado" [class.con-filas]="t.filas?.length" [class.estado-ok]="t.estado === 'OK'" [class.estado-alerta]="t.estado === 'ALERTA'"

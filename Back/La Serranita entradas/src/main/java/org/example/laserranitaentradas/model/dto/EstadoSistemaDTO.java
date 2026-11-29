@@ -6,12 +6,13 @@ import java.util.List;
 /**
  * Sistema > Estado: una tarjeta por área, todas con la misma forma.
  *
+ * @param alertasSilenciadas los mails de alerta se apagaron desde Opciones
  * @param estado OK (verde), ALERTA (rojo, prende la campanita) o INFO (gris)
  * @param enlace ruta para ir a resolverlo, o null
  * @param accion botón de la tarjeta ("forzar-backup"), o null
  * @param filas tabla chica para las tarjetas que son una lista; null en las demás
  */
-public record EstadoSistemaDTO(LocalDateTime generado, List<Tarjeta> tarjetas) {
+public record EstadoSistemaDTO(LocalDateTime generado, List<Tarjeta> tarjetas, boolean alertasSilenciadas) {
 
     public record Tarjeta(String clave, String titulo, String estado, String resumen, List<String> detalles, String enlace,
                           String accion, List<Fila> filas) {

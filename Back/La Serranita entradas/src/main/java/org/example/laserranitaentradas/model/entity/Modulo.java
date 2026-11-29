@@ -25,7 +25,10 @@ public enum Modulo {
             false, null),
     ICONO_VOUCHER("Icono en los vouchers",
             "Los vouchers se imprimen con una hamburguesa arriba del título.",
-            false, null);
+            false, null),
+    MAILS_ALERTA("Mails de alerta",
+            "Avisa por mail cuando algo se pone en rojo en Sistema > Estado o se reinicia el servidor.",
+            true, null);
 
     private final String nombre;
     private final String descripcion;
@@ -46,7 +49,7 @@ public enum Modulo {
 
     /** Ajuste chico: va en la pestaña Opciones y no en Módulos. */
     public boolean isOpcion() {
-        return this == ICONO_VOUCHER;
+        return this == ICONO_VOUCHER || this == MAILS_ALERTA;
     }
 
     public Modulo getPadre() {

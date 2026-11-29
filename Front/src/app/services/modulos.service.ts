@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
-export type CodigoModulo = 'FACTURACION' | 'FACTURACION_BOLETERIA' | 'FACTURACION_ONLINE' | 'RESERVA_EFECTIVO' | 'POINT' | 'ICONO_VOUCHER';
+export type CodigoModulo = 'FACTURACION' | 'FACTURACION_BOLETERIA' | 'FACTURACION_ONLINE' | 'RESERVA_EFECTIVO' | 'POINT' | 'ICONO_VOUCHER' | 'MAILS_ALERTA';
 
 export interface EstadoModulo {
   codigo: CodigoModulo;

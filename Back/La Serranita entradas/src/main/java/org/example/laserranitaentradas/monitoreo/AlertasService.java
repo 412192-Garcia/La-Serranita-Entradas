@@ -3,7 +3,9 @@ package org.example.laserranitaentradas.monitoreo;
 import jakarta.mail.internet.MimeMessage;
 import org.example.laserranitaentradas.model.dto.EstadoSistemaDTO.Tarjeta;
 import org.example.laserranitaentradas.model.entity.EstadoAlerta;
+import org.example.laserranitaentradas.model.entity.Modulo;
 import org.example.laserranitaentradas.repository.EstadoAlertaRepository;
+import org.example.laserranitaentradas.service.ModulosService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +38,7 @@ import java.util.stream.Collectors;
  * bien, y un recordatorio diario. También al arrancar el servidor.
  * - Latido a ALERTAS_LATIDO_URL cada 5 min si /api/salud responde: es lo único que avisa si se cae el
  * servidor entero o deja de atender.
+ * Los mails además se apagan con la opción MAILS_ALERTA; el latido no.
  * Sin esas variables cada parte queda apagada.
  */
 @Service
@@ -48,6 +51,7 @@ public class AlertasService {
     private final EstadoAlertaRepository repository;
     private final JavaMailSender mailSender;
     private final EstadoMails estadoMails;
+    private final ModulosService modulos;
     /** Con timeout corto propio: el chequeo de salud no puede quedarse colgado esperando a la base. */
     private final JdbcTemplate jdbc;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -68,11 +72,13 @@ public class AlertasService {
     private String urlApp;
 
     public AlertasService(EstadoSistemaService estadoSistemaService, EstadoAlertaRepository repository,
-                          JavaMailSender mailSender, EstadoMails estadoMails, DataSource dataSource) {
+                          JavaMailSender mailSender, EstadoMails estadoMails, DataSource dataSource,
+                          ModulosService modulos) {
         this.estadoSistemaService = estadoSistemaService;
         this.repository = repository;
         this.mailSender = mailSender;
         this.estadoMails = estadoMails;
+        this.modulos = modulos;
         this.jdbc = new JdbcTemplate(dataSource);
         this.jdbc.setQueryTimeout(5);
     }
@@ -129,7 +135,7 @@ public class AlertasService {
 
     @EventListener(ApplicationReadyEvent.class)
     public void alArrancar() {
-        if (!avisarArranque || destinatarios.isBlank()) return;
+        if (!avisarArranque || !mailsPrendidos()) return;
         try {
             enviar("Servidor reiniciado", "El servidor de La Serranita arrancó el " + ahora().format(FECHA_HORA) + ".\n\n"
                     + "Si nadie desplegó una versión nueva ni lo reinició a mano, se cayó y Docker lo volvió a levantar: "
@@ -141,7 +147,8 @@ public class AlertasService {
 
     @Scheduled(fixedDelay = 300_000, initialDelay = 120_000)
     public void revisar() {
-        if (destinatarios.isBlank()) return;
+        // Apagado no se guarda nada: al prenderlo se avisa lo que siga en rojo.
+        if (!mailsPrendidos()) return;
         List<Tarjeta> tarjetas = estadoSistemaService.estado().tarjetas();
         Map<String, EstadoAlerta> anteriores = repository.findAll().stream()
                 .collect(Collectors.toMap(EstadoAlerta::getClave, Function.identity()));
@@ -177,6 +184,10 @@ public class AlertasService {
         for (Tarjeta t : cambiaron) guardar(anteriores.get(t.clave()), t, true, ahora, false);
         for (Tarjeta t : siguen) guardar(anteriores.get(t.clave()), t, true, ahora, false);
         for (Tarjeta t : resueltas) guardar(anteriores.get(t.clave()), t, false, ahora, false);
+    }
+
+    private boolean mailsPrendidos() {
+        return !destinatarios.isBlank() && modulos.activo(Modulo.MAILS_ALERTA);
     }
 
     private void guardar(EstadoAlerta e, Tarjeta t, boolean enAlerta, LocalDateTime ahora, boolean nueva) {
