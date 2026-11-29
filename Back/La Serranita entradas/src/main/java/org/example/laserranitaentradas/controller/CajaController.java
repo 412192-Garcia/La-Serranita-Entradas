@@ -5,6 +5,7 @@ import org.example.laserranitaentradas.service.CorreccionVentaService;
 import org.example.laserranitaentradas.config.UsuarioAutenticado;
 import org.example.laserranitaentradas.model.dto.AbrirCajaRequestDTO;
 import org.example.laserranitaentradas.model.dto.CajaAbiertaDTO;
+import org.example.laserranitaentradas.model.dto.CajaDelDiaDTO;
 import org.example.laserranitaentradas.model.dto.CajaResponseDTO;
 import org.example.laserranitaentradas.model.dto.CerrarCajaRequestDTO;
 import org.example.laserranitaentradas.model.dto.CajaDetalleAbiertaDTO;
@@ -133,6 +134,13 @@ public class CajaController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(cajaService.getCajasCerradas(usuarioNombre, ordenarPor, direccion, page, size));
+    }
+
+    @GetMapping("/dia")
+    @Operation(summary = "Cajas abiertas un día (ADMIN)", description = "Por fecha de apertura, sigan abiertas o no, con lo vendido en cada una")
+    public ResponseEntity<List<CajaDelDiaDTO>> getCajasDelDia(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        return ResponseEntity.ok(cajaService.getCajasDelDia(fecha));
     }
 
     @GetMapping("/cerradas/boleteros")

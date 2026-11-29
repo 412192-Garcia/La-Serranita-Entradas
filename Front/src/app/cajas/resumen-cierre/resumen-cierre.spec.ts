@@ -86,7 +86,7 @@ describe('ResumenCierre — matriz con descuentos', () => {
         { provide: ConfiguracionService, useValue: { getDescuentosEfectivo: () => of([]) } },
         {
           provide: CajaService,
-          useValue: { corregirCaja, eliminarAjuste: () => of({}), deshabilitarCaja: () => of({}) },
+          useValue: { obtenerCorrecciones: () => of([]), corregirCaja, eliminarAjuste: () => of({}), deshabilitarCaja: () => of({}) },
         },
       ],
     }).compileComponents();

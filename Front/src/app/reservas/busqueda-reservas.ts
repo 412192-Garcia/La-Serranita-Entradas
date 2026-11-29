@@ -488,6 +488,11 @@ export class ReservasBusqueda implements OnDestroy {
     };
   }
 
+  /** Lo que se está mirando, para descargarlo: el día elegido o, con "todas las fechas", todo (regalos incluidos). */
+  filtroExportacion() {
+    return { ...this.construirFiltroBase(), fecha: this.todasLasFechas() ? undefined : this.fecha() };
+  }
+
   /** `autoExpandirRegalos`: sólo lo pide `buscar()` (búsqueda explícita por texto) — si lo que
    * escribiste matchea sólo un regalo, la lista principal queda vacía y el match real está
    * colapsado arriba; sin esto era fácil pensar "no tiene entrada" cuando sí la tiene. El resto

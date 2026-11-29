@@ -81,10 +81,22 @@ class VoucherServiceTest {
     void ticketDelVoucher_muestraElValorYElCodigo() {
         byte[] bytes = new TicketEscPosGenerator().generarVoucher(new TicketEscPosGenerator.DatosVoucher(
                 "VOUCHER CANTINA", "$ 10.000", "Para consumir en la cantina", "Juan Pérez", "261108-3-2", "261108-3",
-                LocalDateTime.of(2026, 11, 8, 11, 30), "Ana"));
+                LocalDateTime.of(2026, 11, 8, 11, 30), "Ana"), false);
         String texto = new String(bytes, Charset.forName("CP850"));
 
         assertThat(texto).contains("VOUCHER CANTINA", "$ 10.000", "Voucher  261108-3-2", "Juan Pérez", "Válido sólo el 08/11/2026");
+    }
+
+    @Test
+    void ticketDelVoucher_llevaElIconoSoloSiEstaActivado() {
+        assertThat(TicketEscPosGenerator.HAMBURGUESA).isNotNull();
+        var datos = new TicketEscPosGenerator.DatosVoucher(
+                "VOUCHER CANTINA", "$ 10.000", null, null, "261108-3-2", null, LocalDateTime.of(2026, 11, 8, 11, 30), null);
+        // GS v 0, 8 bytes por fila (64 puntos), 64 filas.
+        String icono = "\u001Dv0\u0000\u0008\u0000@\u0000";
+        var latin1 = java.nio.charset.StandardCharsets.ISO_8859_1;
+        assertThat(new String(new TicketEscPosGenerator().generarVoucher(datos, true), latin1)).contains(icono);
+        assertThat(new String(new TicketEscPosGenerator().generarVoucher(datos, false), latin1)).doesNotContain(icono);
     }
 
     @Test
@@ -92,7 +104,7 @@ class VoucherServiceTest {
         byte[] bytes = new TicketEscPosGenerator().generarVoucher(new TicketEscPosGenerator.DatosVoucher(
                 "VOUCHER CANTINA", "$ 10.000",
                 "Para consumir en la cantina\n3 Pase General sin usar y una descripción bastante más larga",
-                null, "261108-3-2", "261108-3", LocalDateTime.of(2026, 11, 8, 11, 30), null));
+                null, "261108-3-2", "261108-3", LocalDateTime.of(2026, 11, 8, 11, 30), null), false);
         String texto = new String(bytes, Charset.forName("CP850"));
 
         assertThat(texto).contains("Para consumir en la cantina\n"
@@ -157,7 +169,7 @@ class VoucherServiceTest {
     @Test
     void ticketDelVoucherManual_sinReserva() {
         byte[] bytes = new TicketEscPosGenerator().generarVoucher(new TicketEscPosGenerator.DatosVoucher(
-                "VOUCHER", "1 x Tobogán", null, null, "M-7", null, LocalDateTime.of(2026, 11, 8, 11, 30), "Ana"));
+                "VOUCHER", "1 x Tobogán", null, null, "M-7", null, LocalDateTime.of(2026, 11, 8, 11, 30), "Ana"), false);
         String texto = new String(bytes, Charset.forName("CP850"));
 
         assertThat(texto).contains("Voucher  M-7\n").doesNotContain("Reserva");

@@ -222,6 +222,23 @@ export interface CierrePosnetInput {
 }
 
 /** Una caja abierta ahora mismo, para el dashboard de hoy del admin. */
+/** Una caja abierta el día que se mira en Hoy, siga abierta o no. */
+export interface CajaDelDia {
+  id: number;
+  usuarioNombre: string;
+  fechaApertura: string;
+  /** Null = sigue abierta. */
+  fechaCierre: string | null;
+  montoInicial: number;
+  totalVendido: number;
+  totalEntradasPagas: number;
+  /** Abierta: lo que debería haber ahora. Cerrada: lo contado al cerrar. */
+  efectivoEnCaja: number | null;
+  /** Efectivo + posnet: positivo sobró, negativo faltó. Null si sigue abierta o es sin control. */
+  diferencia: number | null;
+  controlOmitido: boolean | null;
+}
+
 export interface CajaAbierta {
   id: number;
   usuarioNombre: string;
@@ -377,6 +394,10 @@ export class CajaService {
   }
 
   /** Todas las cajas abiertas ahora mismo (ADMIN), para el dashboard de hoy. */
+  obtenerCajasDelDia(fecha: string): Observable<CajaDelDia[]> {
+    return this.http.get<CajaDelDia[]>(`${this.cajaUrl}/dia`, { params: { fecha } });
+  }
+
   obtenerCajasAbiertas(): Observable<CajaAbierta[]> {
     return this.http.get<CajaAbierta[]>(`${this.cajaUrl}/abiertas`);
   }

@@ -11,7 +11,9 @@ import { DatePipe } from '@angular/common';
 import { CabeceraInterna } from '../shared/cabecera-interna/cabecera-interna';
 import { CajaService, Caja } from '../services/caja.service';
 import { AperturaCaja } from '../pos/apertura-caja/apertura-caja';
-import { LucideEllipsisVertical, LucideChevronDown, LucideListFilter, LucideX } from '@lucide/angular';
+import { LucideEllipsisVertical, LucideChevronDown, LucideDownload, LucideListFilter, LucideX } from '@lucide/angular';
+import { SesionService } from '../services/sesion.service';
+import { ExportacionService, guardarArchivo, mensajeErrorDescarga } from '../services/exportacion.service';
 import { Modal } from '../shared/modal/modal';
 import { cerrarConAtrasEnCelular } from '../shared/modal/atras.service';
 import { TourStep } from '../shared/tour/tour';
@@ -70,6 +72,14 @@ const PASOS_TUTORIAL: TourStep[] = [
   },
 ];
 
+/** Sólo para administradores. */
+const PASO_DESCARGAR: TourStep = {
+  selector: '[data-tour="descargar"]',
+  alternativo: '[data-tour="boton-filtros"]',
+  titulo: 'Descargar planilla',
+  texto: 'Bajá en Excel las compras o los clientes de lo que estás viendo, con los filtros que elegiste.',
+};
+
 /**
  * Control de Accesos: buscar una reserva y validar el ingreso o cobrarla. Es la pantalla completa
  * (cabecera, caja, filtros y el menú ⋮ con editar / reenviar mail / reembolsar); el buscador, el
@@ -93,6 +103,7 @@ import { FichaCompraModal } from '../reservas/ficha-compra-modal/ficha-compra-mo
     LucideEllipsisVertical,
     LucideChevronDown,
     LucideListFilter,
+    LucideDownload,
     LucideX,
     FacturaCompraModal,
     FichaCompraModal,
@@ -110,7 +121,32 @@ export class Boleteria implements OnInit, OnDestroy {
   private router = inject(Router);
   protected busqueda = inject(ReservasBusqueda);
 
-  readonly pasosTutorial = PASOS_TUTORIAL;
+  private sesion = inject(SesionService);
+  private exportacionService = inject(ExportacionService);
+  protected esAdmin = this.sesion.esAdmin;
+  readonly pasosTutorial = this.sesion.esAdmin()
+    ? [...PASOS_TUTORIAL.slice(0, -1), PASO_DESCARGAR, PASOS_TUTORIAL[PASOS_TUTORIAL.length - 1]]
+    : PASOS_TUTORIAL;
+
+  exportando = signal<'compras' | 'clientes' | null>(null);
+
+  descargar(que: 'compras' | 'clientes'): void {
+    if (this.exportando()) return;
+    this.exportando.set(que);
+    const filtro = this.busqueda.filtroExportacion();
+    const pedido = que === 'compras' ? this.exportacionService.compras(filtro) : this.exportacionService.clientes(filtro);
+    pedido.subscribe({
+      next: (csv) => {
+        this.exportando.set(null);
+        const sufijo = filtro.fecha ?? 'todas-las-fechas';
+        guardarArchivo(csv, `${que}-${sufijo}.csv`);
+      },
+      error: async (err) => {
+        this.exportando.set(null);
+        this.toast.error(await mensajeErrorDescarga(err));
+      },
+    });
+  }
   /** En celular el foco levantaría el teclado y taparía la barra de abajo. */
   readonly autoenfocar = !window.matchMedia('(pointer: coarse) and (max-width: 600px)').matches;
 

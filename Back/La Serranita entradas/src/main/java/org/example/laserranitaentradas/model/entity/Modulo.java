@@ -22,6 +22,9 @@ public enum Modulo {
             true, null),
     POINT("Cobro con Point",
             "Los cobros con tarjeta del POS se mandan al Point de Mercado Pago de cada tablet y la venta se registra recién cuando el pago queda aprobado. Apagado, la tarjeta se cobra en el posnet y se anota a mano, como siempre.",
+            false, null),
+    ICONO_VOUCHER("Icono en los vouchers",
+            "Los vouchers se imprimen con una hamburguesa arriba del título.",
             false, null);
 
     private final String nombre;
@@ -39,6 +42,11 @@ public enum Modulo {
         this.descripcion = descripcion;
         this.activoPorDefecto = activoPorDefecto;
         this.codigoPadre = codigoPadre;
+    }
+
+    /** Ajuste chico: va en la pestaña Opciones y no en Módulos. */
+    public boolean isOpcion() {
+        return this == ICONO_VOUCHER;
     }
 
     public Modulo getPadre() {

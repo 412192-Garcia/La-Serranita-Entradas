@@ -81,6 +81,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/interno/caja/abiertas").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/interno/caja/cerradas").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/interno/caja/cerradas/boleteros").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/interno/caja/dia").hasRole("ADMIN")
                 // Lo cobrado con el Point en una caja: es un total "esperado", como los del cierre.
                 .requestMatchers(HttpMethod.GET, "/api/interno/point/caja/*/resumen").hasRole("ADMIN")
                 // Configuración > Cobros.
@@ -95,6 +96,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/interno/facturas/control/**", "/api/interno/facturas/control").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/interno/facturas/totales", "/api/interno/facturas/exportar").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/interno/facturas/manuales").hasRole("ADMIN")
+                .requestMatchers("/api/interno/exportar/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/interno/vouchers/manuales").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/interno/facturas/compra/*/online").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/interno/facturas/*/anular").hasRole("ADMIN")

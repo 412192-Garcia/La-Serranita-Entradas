@@ -110,6 +110,12 @@ public class ReporteServiceImpl implements ReporteService {
         return origen == null ? valor : origen + " · " + valor;
     }
 
+    /** Entrada que suma en los conteos: con precio, o cualquiera si se incluyen las gratis. */
+    private static boolean cuentaEntrada(TipoEntrada tipo, boolean incluirGratis) {
+        return tipo != null && tipo.getTipo() == Tipo.ENTRADA
+                && (incluirGratis || (tipo.getPrecio() != null && tipo.getPrecio().compareTo(BigDecimal.ZERO) > 0));
+    }
+
     private final CompraRepository compraRepository;
     private final TipoEntradaRepository tipoEntradaRepository;
     private final CajaRepository cajaRepository;
@@ -134,7 +140,7 @@ public class ReporteServiceImpl implements ReporteService {
     }
 
     @Override
-    public ReporteResumenDTO generarResumen(LocalDate desde, LocalDate hasta) {
+    public ReporteResumenDTO generarResumen(LocalDate desde, LocalDate hasta, boolean incluirGratis) {
         if (desde == null || hasta == null || hasta.isBefore(desde)) {
             throw new IllegalArgumentException("El rango de fechas es inválido");
         }
@@ -153,8 +159,8 @@ public class ReporteServiceImpl implements ReporteService {
 
         BigDecimal recaudacionTotal = BigDecimal.ZERO;
         long cantidadCompras = 0;
-        // Entradas con cargo vendidas en la puerta en el rango. Sin anticipadas ni gratis.
         long entradasVendidasBoleteria = 0;
+        long entradasVendidasAnticipada = 0;
 
         Map<LocalDate, Long> vendidosAnticipadaPorDia = new HashMap<>();
         Map<LocalDate, Long> validadosAnticipadaPorDia = new HashMap<>();
@@ -281,7 +287,7 @@ public class ReporteServiceImpl implements ReporteService {
             }
 
             long pasesEntrada = compra.getDetalles().stream()
-                    .filter(d -> d.getTipoEntrada() != null && d.getTipoEntrada().getTipo() == Tipo.ENTRADA)
+                    .filter(d -> cuentaEntrada(d.getTipoEntrada(), incluirGratis))
                     .mapToLong(CompraDetalle::getCantidad)
                     .sum();
 
@@ -402,12 +408,15 @@ public class ReporteServiceImpl implements ReporteService {
                         if (esBoleteria) {
                             cantidadBoleteriaPorTipo.merge(tipo.getId(), (long) detalle.getCantidad(), Long::sum);
                             montoBoleteriaPorTipo.merge(tipo.getId(), monto, BigDecimal::add);
-                            if (tipo.getPrecio() != null && tipo.getPrecio().compareTo(BigDecimal.ZERO) > 0) {
+                            if (cuentaEntrada(tipo, incluirGratis)) {
                                 entradasVendidasBoleteria += detalle.getCantidad();
                             }
                         } else {
                             cantidadAnticipadaPorTipo.merge(tipo.getId(), (long) detalle.getCantidad(), Long::sum);
                             montoAnticipadaPorTipo.merge(tipo.getId(), monto, BigDecimal::add);
+                            if (cuentaEntrada(tipo, incluirGratis)) {
+                                entradasVendidasAnticipada += detalle.getCantidad();
+                            }
                         }
                     } else {
                         extrasPorId.putIfAbsent(tipo.getId(), tipo);
@@ -446,7 +455,7 @@ public class ReporteServiceImpl implements ReporteService {
                 }
                 // Los ausentes de una anticipada no cruzaron la puerta.
                 long pasesIngresados = compra.getDetalles().stream()
-                        .filter(d -> d.getTipoEntrada() != null && d.getTipoEntrada().getTipo() == Tipo.ENTRADA)
+                        .filter(d -> cuentaEntrada(d.getTipoEntrada(), incluirGratis))
                         .mapToLong(CompraDetalle::getCantidadPresente)
                         .sum();
                 if (esBoleteria) {
@@ -520,7 +529,7 @@ public class ReporteServiceImpl implements ReporteService {
             // lineas tiene las cantidades de UNA venta; tiposPorId sólo guarda pases de ingreso.
             long pasesAjuste = 0;
             for (Map.Entry<Long, Integer> linea : ajuste.getLineas().entrySet()) {
-                if (tiposPorId.containsKey(linea.getKey())) {
+                if (cuentaEntrada(tiposPorId.get(linea.getKey()), incluirGratis)) {
                     pasesAjuste += (long) ajuste.getCantidadVentas() * linea.getValue();
                 }
             }
@@ -691,7 +700,7 @@ public class ReporteServiceImpl implements ReporteService {
                 desglosePorTipo, recaudacionPorFormaPago, comprasPorEstado, desgloseExtras, ventasPorHora,
                 ventasPorOrigen, totalDescuentos, cantidadComprasConDescuento,
                 cajas, totalRetirosCajas, totalFaltantesCajas, totalSobrantesCajas,
-                ventasArticulosVarios, usoPromociones, ventasDolares, ingresosPorTipo, entradasVendidasBoleteria,
+                ventasArticulosVarios, usoPromociones, ventasDolares, ingresosPorTipo, entradasVendidasBoleteria, entradasVendidasAnticipada,
                 anticipacionCompra, usoCupones, totalFacturado, cantidadFacturas, cantidadNotasCredito,
                 cancelaciones.stream()
                         .sorted(Comparator.comparing(CompraCanceladaDTO::getFechaCreacion).reversed())

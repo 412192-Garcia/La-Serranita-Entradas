@@ -688,6 +688,11 @@ public class CompraServiceImpl implements CompraService {
         return compraRepository.findAll(spec, pageable);
     }
 
+    @Override
+    public List<Compra> buscarTodas(BusquedaComprasFiltroDTO filtro, org.springframework.data.domain.Sort orden) {
+        return compraRepository.findAll(construirSpecBusqueda(filtro), orden);
+    }
+
     /** El criterio de `buscar()` como Specification. */
     private Specification<Compra> construirSpecBusqueda(BusquedaComprasFiltroDTO filtro) {
         List<EstadoCompra> estados = filtro.estados();

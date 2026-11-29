@@ -10,6 +10,22 @@
     <button type="button" class="tab-reportes" [class.activo]="vista() === 'comparacion'" (click)="vista.set('comparacion')">Comparación</button>
   </div>
 
+  <ng-template #filtroGratis>
+    <div class="filtro-agrupacion" data-tour="filtro-gratis">
+      @for (op of opcionesGratis; track op.etiqueta) {
+        <button
+          type="button"
+          class="btn-agrupacion"
+          [class.activo]="incluirGratis() === op.valor"
+          [attr.aria-pressed]="incluirGratis() === op.valor"
+          [disabled]="cargando() || comparando()"
+          (click)="elegirGratis(op.valor)">
+          {{ op.etiqueta }}
+        </button>
+      }
+    </div>
+  </ng-template>
+
   @if (vista() === 'resumen') {
   <div class="seccion seccion-reportes">
 
@@ -29,7 +45,11 @@
     subtitulo="Filtra por fecha de visita. Por defecto muestra los últimos 30 días."
     [ancho]="true"
     [cargando]="cargando()"
-    (aplicar)="cargar()" />
+    (aplicar)="cargar()">
+    <div class="gratis-en-filtro"><ng-container [ngTemplateOutlet]="filtroGratis" /></div>
+  </app-filtro-rango-fechas>
+  <!-- En celular el formulario de fechas suele estar oculto. -->
+  <div class="gratis-celular tarjeta-ancha"><ng-container [ngTemplateOutlet]="filtroGratis" /></div>
   @if (error()) {
     <p class="alerta-error">{{ error() }}</p>
   }
@@ -620,6 +640,8 @@
         }
       </div>
 
+      <ng-container [ngTemplateOutlet]="filtroGratis" />
+
       <div class="acciones-comparar">
         <button type="button" class="btn-secundario" [disabled]="comparando()" (click)="compararHoyCon(1)">Hoy y ayer</button>
         <button type="button" class="btn-secundario" [disabled]="comparando()" (click)="compararHoyCon(7)">Hoy y hace una semana</button>
@@ -632,7 +654,7 @@
       @if (huboComparacion()) {
         <div class="tabla-simple">
           <div class="fila-simple fila-simple-comparacion fila-simple-header">
-            <span>Período</span><span>Recaudación total</span><span>Anticipada</span><span>En puerta</span><span>Personas</span>
+            <span>Período</span><span>Recaudación total</span><span>Anticipada</span><span>En puerta</span><span>Ingresaron</span>
           </div>
           @for (p of periodos(); track $index) {
             <div class="fila-simple fila-simple-comparacion fila-compacta">
@@ -641,9 +663,9 @@
                 <span class="fc-principal" data-label="Recaudación total">{{ r.recaudacionTotal | pesos }}</span>
                 <span class="fc-dato" data-label="Anticipada">{{ (recaudacionPorOrigen(r, 'ANTICIPADA') ?? 0) | pesos }}</span>
                 <span class="fc-dato" data-label="En puerta">{{ (recaudacionPorOrigen(r, 'BOLETERIA') ?? 0) | pesos }}</span>
-                <span class="fc-dato" data-label="Personas">{{ r.personasIngresadas | number }}</span>
+                <span class="fc-dato" data-label="Ingresaron">{{ r.personasIngresadas | number }}</span>
               } @else {
-                <span class="fc-principal" data-label="Recaudación total">—</span><span class="fc-dato" data-label="Anticipada">—</span><span class="fc-dato" data-label="En puerta">—</span><span class="fc-dato" data-label="Personas">—</span>
+                <span class="fc-principal" data-label="Recaudación total">—</span><span class="fc-dato" data-label="Anticipada">—</span><span class="fc-dato" data-label="En puerta">—</span><span class="fc-dato" data-label="Ingresaron">—</span>
               }
             </div>
           }
@@ -657,14 +679,14 @@
             </div>
           </div>
           <div>
-            <h3 class="subtitulo-comparacion">Personas que entraron</h3>
+            <h3 class="subtitulo-comparacion">Entradas que ingresaron</h3>
             <div class="grafico-contenedor">
               <canvas #comparacionPersonasCanvas></canvas>
             </div>
           </div>
           <div class="grafico-comparacion-ancho" data-tour="ingresos-por-hora">
             <h3 class="subtitulo-comparacion">Ingresos por hora</h3>
-            <p class="ayuda">La gente que fue entrando al parque. Tocá una hora para ver cuántos llevaba cada período.</p>
+            <p class="ayuda">Las entradas que fueron ingresando al parque. Tocá una hora para ver cuántos llevaba cada período.</p>
             <div class="filtros-ingresos-hora">
               <div class="filtro-agrupacion">
                 @for (op of opcionesModoIngresos; track op.valor) {

@@ -27,6 +27,9 @@ public interface CompraService {
     /** Búsqueda paginada de boletería. */
     Page<Compra> buscar(BusquedaComprasFiltroDTO filtro, Pageable pageable);
 
+    /** Todo lo que matchea los filtros de `buscar`, sin paginar (para exportar). */
+    List<Compra> buscarTodas(BusquedaComprasFiltroDTO filtro, org.springframework.data.domain.Sort orden);
+
     /**
      * Días distintos con compras que matchean los filtros de `buscar`, paginados por día para no partir un
      * día entre páginas.

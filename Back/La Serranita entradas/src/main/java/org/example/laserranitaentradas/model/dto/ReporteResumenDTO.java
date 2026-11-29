@@ -15,9 +15,10 @@ public class ReporteResumenDTO {
     /** Suma de montoTotal de las compras aprobadas o usadas en el rango: lo efectivamente cobrado. */
     private BigDecimal recaudacionTotal;
     private long cantidadCompras;
-    /** Gente que realmente cruzó la puerta: venta en puerta + reservas anticipadas ya validadas por DNI. */
+    /** Entradas que cruzaron la puerta: venta en puerta + anticipadas validadas. */
     private long personasIngresadas;
     private List<AfluenciaDiariaDTO> afluenciaDiaria;
+    /** Siempre con las gratis. */
     private List<DesgloseTipoEntradaDTO> desglosePorTipo;
     private List<RecaudacionPorFormaPagoDTO> recaudacionPorFormaPago;
     private List<ComprasPorEstadoDTO> comprasPorEstado;
@@ -47,11 +48,12 @@ public class ReporteResumenDTO {
     /** Ventas cobradas en efectivo-dólares en el rango. */
     private VentasDolaresDTO ventasDolares;
 
-    /** Ingresos reales por tipo, por fecha de validación, separados en puerta y anticipada. */
+    /** Ingresos reales por tipo (siempre con las gratis), por fecha de validación, separados en puerta y anticipada. */
     private List<IngresoPorTipoDTO> ingresosPorTipo;
 
-    /** Entradas con cargo vendidas en la puerta. Sin anticipadas ni gratis. */
+    /** Entradas cobradas en el rango, vendidas en la puerta y anticipadas. */
     private long entradasVendidasBoleteria;
+    private long entradasVendidasAnticipada;
 
     /** Histograma de anticipación: días entre compra y uso de las anticipadas usadas en el rango. */
     private List<AnticipacionCompraDTO> anticipacionCompra;

@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
-export type CodigoModulo = 'FACTURACION' | 'FACTURACION_BOLETERIA' | 'FACTURACION_ONLINE' | 'RESERVA_EFECTIVO' | 'POINT';
+export type CodigoModulo = 'FACTURACION' | 'FACTURACION_BOLETERIA' | 'FACTURACION_ONLINE' | 'RESERVA_EFECTIVO' | 'POINT' | 'ICONO_VOUCHER';
 
 export interface EstadoModulo {
   codigo: CodigoModulo;
@@ -16,6 +16,8 @@ export interface EstadoModulo {
   faltaConfigurar: string | null;
   /** Módulo del que depende (un submódulo sólo funciona si el suyo también está prendido); null = principal. */
   padre: CodigoModulo | null;
+  /** Ajuste chico: va en la pestaña Opciones. */
+  opcion?: boolean;
 }
 
 const CLAVE = 'modulos-sistema';

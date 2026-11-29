@@ -122,6 +122,10 @@ public interface CompraRepository extends JpaRepository<Compra, Long>, JpaSpecif
     List<Long> findIdsByEstadoAndFechaCreacionBefore(@Param("estado") EstadoCompra estado,
                                                      @Param("limite") LocalDateTime limite);
 
+    /** [id del cupón, código de reserva, estado] de las compras que usaron un cupón del lote. */
+    @Query("SELECT c.cupon.id, c.codigoReserva, c.estado FROM Compra c WHERE c.cupon.familiaCupon.id = :familiaId ORDER BY c.id")
+    List<Object[]> comprasConCuponDeFamilia(@Param("familiaId") Long familiaId);
+
     /** Todo lo cobrado durante ese turno de caja, para calcular el efectivo esperado al cerrar. */
     List<Compra> findAllByCajaId(Long cajaId);
 

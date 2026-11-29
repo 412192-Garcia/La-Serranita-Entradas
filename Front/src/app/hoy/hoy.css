@@ -1,3 +1,5 @@
+@import '../shared/detalle-caja.css';
+
 :host {
   display: block;
   width: 100%;
@@ -16,6 +18,58 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.selector-dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.selector-dia input,
+.btn-dia-flecha,
+.btn-volver-hoy {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-card-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.btn-dia-flecha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-dia-flecha,
+.btn-volver-hoy {
+  cursor: pointer;
+}
+
+.btn-dia-flecha:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn-volver-hoy {
+  color: var(--color-primary-dark);
+}
+
+.diferencia-faltante {
+  color: var(--color-danger-dark);
+  font-weight: 700;
+}
+
+.diferencia-sobrante {
+  color: var(--color-primary-dark);
+  font-weight: 700;
 }
 
 /* El wrapper del tour agrupa la tarjeta de KPIs y la de "por tipo": sin esto quedaban pegadas
@@ -63,8 +117,14 @@
   grid-template-columns: 1.4fr 1fr 1fr 1fr;
 }
 
-.fila-simple-cajas-abiertas {
-  grid-template-columns: 1.4fr 0.7fr 0.9fr 1.1fr 0.8fr 0.8fr;
+.fila-simple-cajas-dia {
+  grid-template-columns: 1.5fr 1.1fr 0.9fr 1fr 0.7fr 1fr 0.9fr;
+}
+
+.badge-abierta {
+  background-color: var(--color-primary);
+  color: #fff;
+  margin-left: 6px;
 }
 
 .fila-clickable {

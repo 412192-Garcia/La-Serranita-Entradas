@@ -8,7 +8,11 @@ import org.example.laserranitaentradas.service.factura.ComprobanteFactura;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -136,14 +140,26 @@ public class TicketEscPosGenerator {
     public record DatosVoucher(String titulo, String valor, String detalle, String titular, String codigo,
                                String reserva, LocalDateTime fecha, String entregadoPor) {}
 
+    /** Icono "hamburger" de Lucide, 64×64 puntos en blanco y negro. */
+    static final BufferedImage HAMBURGUESA = cargarIcono("/impresion/hamburguesa.png");
+
+    private static BufferedImage cargarIcono(String ruta) {
+        try (InputStream in = TicketEscPosGenerator.class.getResourceAsStream(ruta)) {
+            return in == null ? null : ImageIO.read(in);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     /** Voucher de un extra o de la cantina: no es comprobante fiscal. */
-    public byte[] generarVoucher(DatosVoucher v) {
+    public byte[] generarVoucher(DatosVoucher v, boolean conIcono) {
         Ticket t = new Ticket();
         t.comando(ESC, '@');
         t.comando(ESC, 't', CODEPAGE_PC850);
 
         t.centro().negrita(true).linea(nombreParque.toUpperCase()).negrita(false);
         t.saltos(1);
+        if (conIcono && HAMBURGUESA != null) t.icono(HAMBURGUESA);
         t.tamano(2, 2).negrita(true).linea(v.titulo()).negrita(false).tamano(1, 1);
         t.saltos(1);
 
@@ -256,8 +272,16 @@ public class TicketEscPosGenerator {
             } catch (Exception e) {
                 throw new IllegalStateException("No se pudo generar el QR del ticket", e);
             }
-            int ancho = m.getWidth() * puntosPorModulo;
-            int alto = m.getHeight() * puntosPorModulo;
+            raster(m.getWidth() * puntosPorModulo, m.getHeight() * puntosPorModulo,
+                    (x, y) -> m.get(x / puntosPorModulo, y / puntosPorModulo));
+        }
+
+        void icono(BufferedImage img) {
+            raster(img.getWidth(), img.getHeight(), (x, y) -> (img.getRGB(x, y) & 0xFF) < 128);
+        }
+
+        /** GS v 0, 1 bit por punto. */
+        private void raster(int ancho, int alto, java.util.function.BiPredicate<Integer, Integer> negro) {
             int bytesPorFila = (ancho + 7) / 8;
             comando(GS, 'v', '0', 0, bytesPorFila & 0xFF, (bytesPorFila >> 8) & 0xFF, alto & 0xFF, (alto >> 8) & 0xFF);
             for (int y = 0; y < alto; y++) {
@@ -265,7 +289,7 @@ public class TicketEscPosGenerator {
                     int b = 0;
                     for (int bit = 0; bit < 8; bit++) {
                         int x = bx * 8 + bit;
-                        if (x < ancho && m.get(x / puntosPorModulo, y / puntosPorModulo)) {
+                        if (x < ancho && negro.test(x, y)) {
                             b |= 0x80 >> bit;
                         }
                     }

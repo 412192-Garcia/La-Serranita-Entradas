@@ -446,6 +446,10 @@
   display: none;
 }
 
+.gratis-celular {
+  display: none;
+}
+
 /* Celular: arriba los totales; cada sección se abre al tocarla. */
 @media (max-width: 600px) {
   .seccion-reportes {
@@ -479,8 +483,17 @@
     color: #fff;
   }
 
-  .filtro-oculto-celular {
+  .filtro-oculto-celular,
+  .gratis-en-filtro {
     display: none;
+  }
+
+  .gratis-celular {
+    display: block;
+  }
+
+  .gratis-celular .filtro-agrupacion {
+    margin-bottom: 0;
   }
 
   .tarjeta-kpis {

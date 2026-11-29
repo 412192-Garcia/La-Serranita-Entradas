@@ -36,7 +36,7 @@ export interface DesgloseTipoEntrada {
 }
 
 /** Personas que cruzaron la puerta por tipo de entrada, por fecha de validación (no de cobro).
- * Reconcilia con `personasIngresadas`: una anticipada pre-pagada aparece el día que se usó. */
+ * Siempre trae las gratis. Una anticipada pre-pagada aparece el día que se usó. */
 export interface IngresoPorTipo {
   tipoEntradaId: number;
   nombre: string;
@@ -161,7 +161,7 @@ export interface ReporteResumen {
   hasta: string;
   recaudacionTotal: number;
   cantidadCompras: number;
-  /** Gente que realmente cruzó la puerta: venta en puerta + reservas anticipadas ya validadas por DNI. */
+  /** Entradas que cruzaron la puerta: venta en puerta + anticipadas validadas. */
   personasIngresadas: number;
   afluenciaDiaria: AfluenciaDiaria[];
   desglosePorTipo: DesgloseTipoEntrada[];
@@ -183,8 +183,9 @@ export interface ReporteResumen {
   ventasDolares: VentasDolares;
   /** Ingresos reales por tipo (gente que cruzó la puerta hoy), separados en puerta vs anticipada. */
   ingresosPorTipo: IngresoPorTipo[];
-  /** Entradas con cargo vendidas en la puerta (POS) y cobradas en el rango. Sin anticipadas ni gratis. */
+  /** Entradas cobradas en el rango, vendidas en la puerta y anticipadas. */
   entradasVendidasBoleteria: number;
+  entradasVendidasAnticipada: number;
   /** Entradas de lo cobrado en el rango sin Mercado Pago, con los ajustes de caja. */
   entradasCobradasParque: number;
   /** Entradas de lo cobrado en el rango por Mercado Pago. */

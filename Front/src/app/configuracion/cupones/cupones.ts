@@ -9,19 +9,22 @@ import { pasosCuponIndividual, pasosLote } from './cupones-tutorial';
 import { MoneyInputDirective } from '../../shared/money-input/money-input.directive';
 import { Spinner } from '../../shared/spinner/spinner';
 import { PlegableCelular } from '../../shared/plegable-celular.directive';
+import { LucideDownload } from '@lucide/angular';
+import { ExportacionService, guardarArchivo, mensajeErrorDescarga } from '../../services/exportacion.service';
 
 /** Cómo se descuenta: un porcentaje, un monto restado a la compra o a cada entrada, o un precio fijo por entrada. */
 type TipoDescuento = 'porcentaje' | 'monto' | 'monto-entrada' | 'precio-entrada';
 
 @Component({
   selector: 'app-configuracion-cupones',
-  imports: [FormsModule, DatePipe, MoneyInputDirective, Spinner, TutorialTarjeta, PlegableCelular],
+  imports: [FormsModule, DatePipe, MoneyInputDirective, Spinner, TutorialTarjeta, PlegableCelular, LucideDownload],
   templateUrl: './cupones.html',
   styleUrls: ['../configuracion-shared.css', './cupones.css'],
 })
 export class ConfiguracionCupones implements OnInit {
   private configuracionService = inject(ConfiguracionService);
   private tipoEntradaService = inject(TipoEntradaService);
+  private exportacionService = inject(ExportacionService);
 
   /** Para elegir a qué tipos de entrada alcanza un cupón. */
   tiposEntrada = signal<TipoEntrada[]>([]);
@@ -233,6 +236,23 @@ export class ConfiguracionCupones implements OnInit {
     this.loteExpandidoId.update((actual) => (actual === id ? null : id));
     const lote = this.lotes().find((l) => l.id === id);
     this.vencimientoLote.set(lote?.cupones[0]?.fechaExpiracion ?? '');
+  }
+
+  exportandoLote = signal(false);
+
+  exportarLote(lote: FamiliaCupon): void {
+    this.exportandoLote.set(true);
+    this.errorAccionLote.set(null);
+    this.exportacionService.loteCupones(lote.id).subscribe({
+      next: (csv) => {
+        this.exportandoLote.set(false);
+        guardarArchivo(csv, `cupones-${lote.prefijo}.csv`);
+      },
+      error: async (err) => {
+        this.exportandoLote.set(false);
+        this.errorAccionLote.set(await mensajeErrorDescarga(err));
+      },
+    });
   }
 
   // ---------- Cupones individuales: activar/desactivar y editar ----------

@@ -3,12 +3,14 @@ package org.example.laserranitaentradas.service.impresion;
 import org.example.laserranitaentradas.model.entity.Compra;
 import org.example.laserranitaentradas.model.entity.EstadoTrabajoImpresion;
 import org.example.laserranitaentradas.model.entity.Factura;
+import org.example.laserranitaentradas.model.entity.Modulo;
 import org.example.laserranitaentradas.model.entity.TipoVoucher;
 import org.example.laserranitaentradas.model.entity.TrabajoImpresion;
 import org.example.laserranitaentradas.model.entity.Voucher;
 import org.example.laserranitaentradas.repository.FacturaRepository;
 import org.example.laserranitaentradas.repository.TrabajoImpresionRepository;
 import org.example.laserranitaentradas.repository.VoucherRepository;
+import org.example.laserranitaentradas.service.ModulosService;
 import org.example.laserranitaentradas.service.factura.ComprobanteFacturaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +51,7 @@ public class ImpresionService {
     private final ComprobanteFacturaService comprobanteService;
     private final TicketEscPosGenerator escPos;
     private final VoucherRepository voucherRepository;
+    private final ModulosService modulos;
     private final TransactionTemplate tx;
 
     private final Map<String, AgenteConectado> agentes = new ConcurrentHashMap<>();
@@ -67,7 +70,9 @@ public class ImpresionService {
 
     public ImpresionService(TrabajoImpresionRepository trabajoRepository, FacturaRepository facturaRepository,
                             ComprobanteFacturaService comprobanteService, TicketEscPosGenerator escPos,
-                            VoucherRepository voucherRepository, PlatformTransactionManager transactionManager) {
+                            VoucherRepository voucherRepository, ModulosService modulos,
+                            PlatformTransactionManager transactionManager) {
+        this.modulos = modulos;
         this.voucherRepository = voucherRepository;
         this.trabajoRepository = trabajoRepository;
         this.facturaRepository = facturaRepository;
@@ -275,7 +280,8 @@ public class ImpresionService {
                     extra ? v.getCantidad() + " x " + v.getDescripcion() : pesosTicket(v.getMonto()),
                     extra ? null : detalle,
                     v.getTitular() != null ? v.getTitular() : compra == null ? null : titular(compra),
-                    v.getCodigo(), compra == null ? null : compra.getCodigoReserva(), v.getFechaEmision(), entregadoPor));
+                    v.getCodigo(), compra == null ? null : compra.getCodigoReserva(), v.getFechaEmision(), entregadoPor),
+                    modulos.activo(Modulo.ICONO_VOUCHER));
         }
         // Por si la anulación llegó entre la consulta y el envío (o el trabajo es anterior a ella).
         Factura factura = trabajo.getFactura();

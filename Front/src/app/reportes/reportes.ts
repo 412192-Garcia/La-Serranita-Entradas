@@ -1,5 +1,5 @@
 import { Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Chart, ChartOptions, registerables } from 'chart.js';
 import { ReporteService } from '../services/reporte.service';
@@ -22,7 +22,7 @@ const PASOS_RESUMEN: TourStep[] = [
     selector: '[data-tour="filtro-fechas-reportes"]',
     alternativo: '[data-tour="rangos-rapidos"]',
     titulo: 'Elegí el rango',
-    texto: 'Elegí el rango de fechas y tocá Aplicar para traer los números de ese período.',
+    texto: 'Elegí el rango de fechas y tocá Aplicar para traer los números de ese período. Con "Incluir gratis" se cuentan también las entradas sin cargo.',
   },
   {
     selector: '[data-tour="kpis-reportes"]',
@@ -145,7 +145,7 @@ type PeriodoAgrupacion = 'dia' | 'semana' | 'mes';
 
 @Component({
   selector: 'app-configuracion-reportes',
-  imports: [FormsModule, PesosPipe, DecimalPipe, DatePipe, CabeceraInterna, FiltroRangoFechas, PlegableCelular],
+  imports: [FormsModule, PesosPipe, DecimalPipe, DatePipe, NgTemplateOutlet, CabeceraInterna, FiltroRangoFechas, PlegableCelular],
   templateUrl: './reportes.html',
   styleUrls: ['../configuracion/configuracion-shared.css', './reportes.css'],
 })
@@ -279,6 +279,20 @@ export class ConfiguracionReportes implements OnInit, OnDestroy {
   ];
   agrupacionAfluencia = signal<PeriodoAgrupacion>('dia');
 
+  readonly opcionesGratis = [
+    { valor: false, etiqueta: 'Sólo pagas' },
+    { valor: true, etiqueta: 'Incluir gratis' },
+  ];
+  /** Vale para las dos pestañas. */
+  incluirGratis = signal(false);
+
+  elegirGratis(valor: boolean): void {
+    if (valor === this.incluirGratis()) return;
+    this.incluirGratis.set(valor);
+    this.cargar();
+    if (this.huboComparacion()) this.compararPeriodos();
+  }
+
   /* La tarjeta "Cupones aplicados" mostraba totalDescuentos / cantidadComprasConDescuento, que
      el backend acumula para CUALQUIER descuento: también las promociones de puerta y los
      descuentos manuales. En un rango con una promo y ningún cupón, el número de arriba daba
@@ -404,17 +418,11 @@ export class ConfiguracionReportes implements OnInit, OnDestroy {
     return Math.round((cantidad / total) * 100) + '%';
   }
 
-  /** Unidades de entrada (tipo ENTRADA) vendidas y cobradas en el rango, separadas por origen —
-   * el total coincide con la suma de la tabla "Desglose por tipo de entrada". */
+  /** Unidades de entrada (tipo ENTRADA) vendidas y cobradas en el rango, separadas por origen. */
   entradasVendidas(r: ReporteResumen): { total: number; anticipada: number; boleteria: number } {
-    return r.desglosePorTipo.reduce(
-      (acc, t) => ({
-        total: acc.total + t.cantidadAnticipada + t.cantidadBoleteria,
-        anticipada: acc.anticipada + t.cantidadAnticipada,
-        boleteria: acc.boleteria + t.cantidadBoleteria,
-      }),
-      { total: 0, anticipada: 0, boleteria: 0 },
-    );
+    const anticipada = r.entradasVendidasAnticipada;
+    const boleteria = r.entradasVendidasBoleteria;
+    return { total: anticipada + boleteria, anticipada, boleteria };
   }
 
   /** Desempeño acumulado por boletero, sobre las cajas cerradas del rango: turnos, efectivo vendido,
@@ -490,7 +498,7 @@ export class ConfiguracionReportes implements OnInit, OnDestroy {
         this.sinCompletar.set(null);
       },
     });
-    this.reporteService.getResumen(this.desde(), this.hasta()).subscribe({
+    this.reporteService.getResumen(this.desde(), this.hasta(), this.incluirGratis()).subscribe({
       next: (r) => {
         this.resumen.set(r);
         this.cargando.set(false);
@@ -544,7 +552,7 @@ export class ConfiguracionReportes implements OnInit, OnDestroy {
 
     filas.forEach((p, i) => {
       if (!p.desde || !p.hasta) return;
-      this.reporteService.getResumen(p.desde, p.hasta).subscribe({
+      this.reporteService.getResumen(p.desde, p.hasta, this.incluirGratis()).subscribe({
         next: (r) => {
           this.periodos.update((ps) => ps.map((x, xi) => (xi === i ? { ...x, resumen: r } : x)));
           terminoUno();
@@ -589,7 +597,7 @@ export class ConfiguracionReportes implements OnInit, OnDestroy {
         type: 'bar',
         data: {
           labels: etiquetas,
-          datasets: [{ label: 'Personas que entraron', data: conDatos.map((p) => p.resumen.personasIngresadas), backgroundColor: '#7a5bc9' }],
+          datasets: [{ label: 'Entradas que ingresaron', data: conDatos.map((p) => p.resumen.personasIngresadas), backgroundColor: '#7a5bc9' }],
         },
         options: {
           responsive: true,

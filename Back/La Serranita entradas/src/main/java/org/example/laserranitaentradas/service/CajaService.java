@@ -2,6 +2,7 @@ package org.example.laserranitaentradas.service;
 
 import org.example.laserranitaentradas.model.dto.AjusteCajaRequestDTO;
 import org.example.laserranitaentradas.model.dto.CajaAbiertaDTO;
+import org.example.laserranitaentradas.model.dto.CajaDelDiaDTO;
 import org.example.laserranitaentradas.model.dto.CierrePosnetRequestDTO;
 import org.example.laserranitaentradas.model.dto.CajaResponseDTO;
 import org.example.laserranitaentradas.model.dto.ConteoDenominacionDTO;
@@ -89,6 +90,9 @@ public interface CajaService {
 
     /** Todas las cajas abiertas, de cualquier boletero. */
     List<CajaAbiertaDTO> getCajasAbiertas();
+
+    /** Cajas habilitadas que se abrieron ese día, sigan abiertas o no. */
+    List<CajaDelDiaDTO> getCajasDelDia(LocalDate fecha);
 
     /** Cajas abiertas desde un día anterior (aviso CAJA_ATRASADA). */
     List<Long> getIdsCajasAtrasadas();

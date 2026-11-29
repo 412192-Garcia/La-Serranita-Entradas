@@ -1,6 +1,16 @@
 <div class="tarjeta" data-tour="modulos-sistema">
   <h2>Módulos</h2>
-  <p class="ayuda">Partes del sistema que se pueden apagar. Las tablets toman el cambio en un minuto.</p>
+  <div class="modos" role="tablist" aria-label="Qué ver">
+    <button type="button" role="tab" class="modo" [class.activo]="vista() === 'modulos'"
+      [attr.aria-selected]="vista() === 'modulos'" (click)="verVista('modulos')">Módulos</button>
+    <button type="button" role="tab" class="modo" [class.activo]="vista() === 'opciones'"
+      [attr.aria-selected]="vista() === 'opciones'" (click)="verVista('opciones')">Opciones</button>
+  </div>
+  @if (vista() === 'modulos') {
+    <p class="ayuda">Partes del sistema que se pueden apagar. Las tablets toman el cambio en un minuto.</p>
+  } @else {
+    <p class="ayuda">Ajustes chicos del sistema.</p>
+  }
 
   @if (modulos().length === 0) {
     <app-spinner />

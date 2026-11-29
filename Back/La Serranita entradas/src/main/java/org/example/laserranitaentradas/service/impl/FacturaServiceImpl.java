@@ -25,6 +25,7 @@ import org.example.laserranitaentradas.service.impresion.ImpresionService;
 import org.example.laserranitaentradas.service.afip.AfipException;
 import org.example.laserranitaentradas.service.afip.ArcaClient;
 import org.example.laserranitaentradas.service.afip.WsfeService;
+import org.example.laserranitaentradas.service.exportacion.Csv;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -1205,10 +1206,9 @@ public class FacturaServiceImpl implements FacturaService {
     @Override
     @Transactional(readOnly = true)
     public String exportarCsv(LocalDate desde, LocalDate hasta) {
-        java.time.format.DateTimeFormatter fecha = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
         java.time.format.DateTimeFormatter hora = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
-        StringBuilder csv = new StringBuilder("\uFEFF"); // BOM: Excel lo abre como UTF-8 (tildes)
-        csv.append("Fecha;Hora;Comprobante;Punto de venta;Número;CAE;Vto. CAE;Total;Neto gravado;IVA 21%;Estado;Compra;Comprobante asociado;CUIT receptor;Razón social receptor\r\n");
+        Csv csv = new Csv("Fecha", "Hora", "Comprobante", "Punto de venta", "Número", "CAE", "Vto. CAE", "Total",
+                "Neto gravado", "IVA 21%", "Estado", "Compra", "Comprobante asociado", "CUIT receptor", "Razón social receptor");
         for (Factura f : facturaRepository.emitidasEntre(desde, hasta)) {
             boolean nc = WsfeService.esNotaDeCredito(f.getTipoComprobante());
             String asociado = "";
@@ -1217,32 +1217,24 @@ public class FacturaServiceImpl implements FacturaService {
                         f.getComprobanteAsociado().getPuntoVenta(), f.getComprobanteAsociado().getNumero());
             }
             String estado = nc ? "Emitida" : (Boolean.TRUE.equals(f.getAnulacionPedida()) ? "Anulada con nota de crédito" : "Emitida");
-            csv.append(String.join(";",
-                    f.getFechaEmision().format(fecha),
-                    f.getEmitidaEn() != null ? f.getEmitidaEn().format(hora) : "",
+            csv.fila(
+                    f.getFechaEmision(),
+                    f.getEmitidaEn() != null ? f.getEmitidaEn().format(hora) : null,
                     WsfeService.nombre(f.getTipoComprobante()),
                     String.format("%04d", f.getPuntoVenta()),
                     String.format("%08d", f.getNumero()),
-                    nullAVacio(f.getCae()),
-                    f.getCaeVencimiento() != null ? f.getCaeVencimiento().format(fecha) : "",
-                    importeCsv(f.getImporteTotal()),
-                    importeCsv(f.getImporteNeto()),
-                    importeCsv(f.getImporteIva()),
+                    f.getCae(),
+                    f.getCaeVencimiento(),
+                    f.getImporteTotal(),
+                    f.getImporteNeto(),
+                    f.getImporteIva(),
                     estado,
-                    f.getCompra() != null ? nullAVacio(f.getCompra().getCodigoReserva()) : "Manual",
+                    f.getCompra() != null ? f.getCompra().getCodigoReserva() : "Manual",
                     asociado,
-                    nullAVacio(f.getReceptorCuit()),
-                    nullAVacio(f.getReceptorRazonSocial()))).append("\r\n");
+                    f.getReceptorCuit(),
+                    f.getReceptorRazonSocial());
         }
         return csv.toString();
-    }
-
-    private static String importeCsv(BigDecimal importe) {
-        return importe == null ? "" : importe.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',');
-    }
-
-    private static String nullAVacio(String texto) {
-        return texto == null ? "" : texto.replace(';', ',');
     }
 
     public record FacturaSolicitadaEvent(Long facturaId) {}

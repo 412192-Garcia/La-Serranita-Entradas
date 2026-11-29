@@ -43,7 +43,8 @@ public class ReporteController {
             description = "Recaudación total, afluencia diaria (vendidas vs. validadas por DNI) y desglose por tipo de entrada, filtrado por fecha de visita")
     public ResponseEntity<ReporteResumenDTO> resumen(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Parameter(description = "Fecha de visita desde (YYYY-MM-DD, inclusive)") LocalDate desde,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Parameter(description = "Fecha de visita hasta (YYYY-MM-DD, inclusive)") LocalDate hasta) {
-        return ResponseEntity.ok(reporteService.generarResumen(desde, hasta));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Parameter(description = "Fecha de visita hasta (YYYY-MM-DD, inclusive)") LocalDate hasta,
+            @RequestParam(defaultValue = "false") @Parameter(description = "Contar también las entradas gratis") boolean incluirGratis) {
+        return ResponseEntity.ok(reporteService.generarResumen(desde, hasta, incluirGratis));
     }
 }
