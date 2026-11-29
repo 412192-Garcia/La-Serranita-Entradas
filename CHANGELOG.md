@@ -6,6 +6,8 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+## 0.10.11 — 2026-11-29
+
 - Hoy: "Entradas" (ahora "Entradas pagas"), "Anticipadas para hoy" y las entradas de las recaudaciones
   ya no cuentan menores gratis ni bonificadas. Esas se siguen viendo en "Ingresos por tipo de entrada".
 - Hoy: arriba se puede elegir el día a ver (por ejemplo, ayer). En vez de las cajas
