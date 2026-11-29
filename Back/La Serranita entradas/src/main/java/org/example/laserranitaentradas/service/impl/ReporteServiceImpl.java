@@ -75,18 +75,24 @@ public class ReporteServiceImpl implements ReporteService {
     private static final Set<EstadoCompra> ESTADOS_INGRESADOS =
             EnumSet.of(EstadoCompra.USADO, EstadoCompra.VENDIDO_EN_PUERTA);
 
-    /** Tramos del histograma de anticipación (días entre compra y uso), en orden. */
+    /** Tramos del histograma de anticipación (entre compra y uso), en orden. Los de horas son del mismo día. */
     private static final String[] TRAMOS_ANTICIPACION =
-            {"Mismo día", "1 a 2 días", "3 a 7 días", "8 a 14 días", "15 a 30 días", "Más de 30 días"};
+            {"Menos de 1 h", "1 a 2 h", "2 a 4 h", "Más de 4 h", "1 a 2 días", "3 a 7 días", "8 a 14 días", "15 a 30 días", "Más de 30 días"};
 
-    /** Índice de tramo para una diferencia en días (ya clampeada a >= 0). */
-    private static int tramoAnticipacion(long dias) {
-        if (dias <= 0) return 0;
-        if (dias <= 2) return 1;
-        if (dias <= 7) return 2;
-        if (dias <= 14) return 3;
-        if (dias <= 30) return 4;
-        return 5;
+    private static int tramoAnticipacion(LocalDateTime compra, LocalDateTime uso) {
+        long dias = ChronoUnit.DAYS.between(compra.toLocalDate(), uso.toLocalDate());
+        if (dias <= 0) {
+            long minutos = ChronoUnit.MINUTES.between(compra, uso);
+            if (minutos < 60) return 0;
+            if (minutos < 120) return 1;
+            if (minutos < 240) return 2;
+            return 3;
+        }
+        if (dias <= 2) return 4;
+        if (dias <= 7) return 5;
+        if (dias <= 14) return 6;
+        if (dias <= 30) return 7;
+        return 8;
     }
 
     /** Día y hora: el gráfico por hora se filtra por día de semana en el front. */
@@ -161,6 +167,9 @@ public class ReporteServiceImpl implements ReporteService {
         long cantidadCompras = 0;
         long entradasVendidasBoleteria = 0;
         long entradasVendidasAnticipada = 0;
+        long comprasConEntradasBoleteria = 0;
+        long comprasConEntradasAnticipada = 0;
+        BigDecimal montoComprasConEntradas = BigDecimal.ZERO;
 
         Map<LocalDate, Long> vendidosAnticipadaPorDia = new HashMap<>();
         Map<LocalDate, Long> validadosAnticipadaPorDia = new HashMap<>();
@@ -299,6 +308,14 @@ public class ReporteServiceImpl implements ReporteService {
             if (cuentaRecaudacion) {
                 recaudacionTotal = recaudacionTotal.add(compra.getMontoTotal());
                 cantidadCompras++;
+                if (pasesEntrada > 0) {
+                    montoComprasConEntradas = montoComprasConEntradas.add(compra.getMontoTotal());
+                    if (esBoleteria) {
+                        comprasConEntradasBoleteria++;
+                    } else {
+                        comprasConEntradasAnticipada++;
+                    }
+                }
                 if (esMercadoPago) {
                     entradasCobradasWeb += pasesEntrada;
                 } else {
@@ -462,10 +479,8 @@ public class ReporteServiceImpl implements ReporteService {
                     vendidosBoleteriaPorDia.merge(diaIngreso, pasesIngresados, Long::sum);
                 } else {
                     validadosAnticipadaPorDia.merge(diaIngreso, pasesIngresados, Long::sum);
-                    // Anticipación: cuántos días antes se compró esta anticipada que se está usando.
-                    long diasAntes = Math.max(0,
-                            ChronoUnit.DAYS.between(compra.getFechaCreacion().toLocalDate(), diaIngreso));
-                    anticipacionPorTramo[tramoAnticipacion(diasAntes)] += pasesIngresados;
+                    // Anticipación: cuánto antes se compró esta anticipada que se está usando.
+                    anticipacionPorTramo[tramoAnticipacion(compra.getFechaCreacion(), compra.getFechaValidacion())] += pasesIngresados;
                 }
                 personasIngresadas += pasesIngresados;
                 if (pasesIngresados > 0) {
@@ -710,7 +725,7 @@ public class ReporteServiceImpl implements ReporteService {
                         .map(e -> new AnticipadasPorPagoDTO(e.getKey(), ETIQUETAS_ANTICIPADAS.get(e.getKey()),
                                 e.getValue()[0], e.getValue()[1], montoAnticipadasPorPago.get(e.getKey())))
                         .toList(),
-                ingresosPorHora);
+                ingresosPorHora, comprasConEntradasBoleteria, comprasConEntradasAnticipada, montoComprasConEntradas);
     }
 
     private static final String ANT_ONLINE = "ONLINE";

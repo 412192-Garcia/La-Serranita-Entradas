@@ -20,7 +20,8 @@ export interface ClienteData {
   dni: string;
   email: string;
   telefono: string;
-  edad?: number | null;
+  /** yyyy-MM-dd. */
+  fechaNacimiento?: string | null;
   localidad?: string | null;
 }
 

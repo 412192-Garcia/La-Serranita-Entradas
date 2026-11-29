@@ -116,6 +116,7 @@ export interface FichaCompra {
   compra: Reserva;
   fechaCompra: string;
   clienteLocalidad: string | null;
+  clienteFechaNacimiento: string | null;
   clienteEdad: number | null;
   promocionNombre: string | null;
   fechaPago: string | null;

@@ -2,6 +2,7 @@ import {Component, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, S
 import {CurrencyPipe} from "@angular/common";
 import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators} from '@angular/forms';
 import {Spinner} from '../../shared/spinner/spinner';
+import {formatearNacimiento, nacimientoAISO, nacimientoDesdeISO} from './fecha-nacimiento.util';
 import {apellidoSinNombre} from './apellido-autocompletado.util';
 
 /**
@@ -44,6 +45,11 @@ function confirmacionDniValidator(control: AbstractControl): ValidationErrors | 
   if (!valor) return null; // Validators.required ya cubre el caso vacío
   const original = normalizarDocumento(control.parent?.get('dni')?.value);
   return valor === original ? null : { dniNoCoincide: true };
+}
+
+function nacimientoValidator(control: AbstractControl): ValidationErrors | null {
+  const valor = (control.value ?? '').trim();
+  return !valor || nacimientoAISO(valor) ? null : { fechaInvalida: true };
 }
 
 @Component({
@@ -97,7 +103,7 @@ export class FormCliente implements OnInit, OnChanges {
       // Libre: el backend lo parte en código de área y número para Mercado Pago.
       telefono: ['', [Validators.required, telefonoValidator]],
       // Opcionales: no llevan Validators.required.
-      edad: [null, [Validators.min(0), Validators.max(120)]],
+      fechaNacimiento: ['', nacimientoValidator],
       localidad: [''],
       // Los validators obligatorios del receptor se aplican después, en actualizarValidadoresReceptor
       // (acá arrancan vacíos): el calendario con el toggle de regalo queda montado en el panel
@@ -115,7 +121,11 @@ export class FormCliente implements OnInit, OnChanges {
 
     if (this.datosPrevios) {
       // Volvió de un paso siguiente: el DNI ya está confirmado, no hace falta escribirlo de nuevo.
-      this.formGroup.patchValue({ ...this.datosPrevios, dniConfirmacion: this.datosPrevios.dni });
+      this.formGroup.patchValue({
+        ...this.datosPrevios,
+        dniConfirmacion: this.datosPrevios.dni,
+        fechaNacimiento: nacimientoDesdeISO(this.datosPrevios.fechaNacimiento),
+      });
       this.usaPasaporte = tieneLetras(this.datosPrevios.dni);
     }
     if (this.datosPreviosReceptor) {
@@ -183,6 +193,14 @@ export class FormCliente implements OnInit, OnChanges {
     return this.formGroup.controls;
   }
 
+  /** Al borrar no se reformatea: volvería a poner la barra recién sacada. */
+  alEscribirNacimiento(campo: HTMLInputElement, evento: Event): void {
+    if ((evento as InputEvent).inputType?.startsWith('delete')) return;
+    // Corrigiendo en el medio: no mover el cursor.
+    if (campo.selectionStart !== campo.value.length) return;
+    this.f['fechaNacimiento'].setValue(formatearNacimiento(campo.value));
+  }
+
   alternarPasaporte(campo: HTMLInputElement, deReceptor = false): void {
     if (deReceptor) {
       this.receptorUsaPasaporte = !this.receptorUsaPasaporte;
@@ -206,14 +224,15 @@ export class FormCliente implements OnInit, OnChanges {
       // Se limpia el separador visual (puntos, espacios, guiones) antes de mandarlo.
       // dniConfirmacion no se manda: sólo existía para que el usuario se auto-corrija antes de enviar.
       cliente.dni = normalizarDocumento(cliente.dni);
+      cliente.fechaNacimiento = nacimientoAISO(cliente.fechaNacimiento ?? '');
 
       let receptorLimpio = null;
       if (this.esRegalo && receptor) {
-        // En un regalo quien compra no viene al parque: ni su DNI ni su edad/localidad (que
+        // En un regalo quien compra no viene al parque: ni su DNI ni su nacimiento/localidad (que
         // alimentan las estadísticas de visitantes) aplican. Se descartan aunque hayan quedado
         // tipeados de antes de tildar "Comprar como Regalo".
         cliente.dni = null;
-        cliente.edad = null;
+        cliente.fechaNacimiento = null;
         cliente.localidad = null;
         const { dniConfirmacion: _receptorConfirmacion, ...resto } = receptor;
         resto.dni = normalizarDocumento(resto.dni);

@@ -27,7 +27,7 @@ const PASOS_RESUMEN: TourStep[] = [
   {
     selector: '[data-tour="kpis-reportes"]',
     titulo: 'Números principales',
-    texto: 'Lo recaudado, separado en anticipadas y puerta, y las entradas vendidas.',
+    texto: 'Lo recaudado, separado en anticipadas y puerta, las entradas vendidas y el promedio por compra.',
   },
   {
     selector: '[data-tour="graficos-reportes"]',
@@ -226,6 +226,7 @@ export class ConfiguracionReportes implements OnInit, OnDestroy {
   resumen = signal<ReporteResumen | null>(null);
   /** Compras online empezadas en el rango y qué pasó con las que no se pagaron. */
   sinCompletar = signal<ComprasSinCompletar | null>(null);
+  verDetalleSinCompletar = signal(false);
   verIntentos = signal(false);
 
   porcentaje(parte: number, total: number): string {
@@ -423,6 +424,23 @@ export class ConfiguracionReportes implements OnInit, OnDestroy {
     const anticipada = r.entradasVendidasAnticipada;
     const boleteria = r.entradasVendidasBoleteria;
     return { total: anticipada + boleteria, anticipada, boleteria };
+  }
+
+  /** Promedios por compra; null si no hubo compras con entradas. */
+  promedioCompra(r: ReporteResumen): {
+    entradas: number | null;
+    anticipada: number | null;
+    boleteria: number | null;
+    monto: number | null;
+  } {
+    const dividir = (total: number, compras: number) => (compras > 0 ? total / compras : null);
+    const compras = r.comprasConEntradasAnticipada + r.comprasConEntradasBoleteria;
+    return {
+      entradas: dividir(r.entradasVendidasAnticipada + r.entradasVendidasBoleteria, compras),
+      anticipada: dividir(r.entradasVendidasAnticipada, r.comprasConEntradasAnticipada),
+      boleteria: dividir(r.entradasVendidasBoleteria, r.comprasConEntradasBoleteria),
+      monto: dividir(r.montoComprasConEntradas, compras),
+    };
   }
 
   /** Desempeño acumulado por boletero, sobre las cajas cerradas del rango: turnos, efectivo vendido,

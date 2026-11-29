@@ -56,14 +56,10 @@
   grid-column: 1 / -1;
 }
 
-/* auto-fit en vez de un fijo repeat(4, 1fr): 4 columnas iguales y angostas a la fuerza
-   terminaban partiendo números normales de 7-11 caracteres a la mitad de un grupo de dígitos
-   (con word-break: break-all, ilegible). Con minmax(200px, 1fr) cada KPI conserva un ancho
-   razonable para su número en una sola línea, y si no entran los 4 en la fila, baja a 2 (o a
-   1, ya cubierto por el media query de abajo) en vez de apretarlos. */
+/* Seis KPI en dos filas de 3: con más columnas los montos grandes no entran. */
 .tarjeta-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 

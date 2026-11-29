@@ -186,6 +186,11 @@ export interface ReporteResumen {
   /** Entradas cobradas en el rango, vendidas en la puerta y anticipadas. */
   entradasVendidasBoleteria: number;
   entradasVendidasAnticipada: number;
+  /** Compras cobradas con al menos una entrada contada: base de los promedios por compra. */
+  comprasConEntradasBoleteria: number;
+  comprasConEntradasAnticipada: number;
+  /** Lo cobrado en esas compras, con extras y artículos. */
+  montoComprasConEntradas: number;
   /** Entradas de lo cobrado en el rango sin Mercado Pago, con los ajustes de caja. */
   entradasCobradasParque: number;
   /** Entradas de lo cobrado en el rango por Mercado Pago. */

@@ -208,7 +208,7 @@ export class ConfiguracionCajas implements OnInit {
       selector: '[data-tour="resumen-ventas"]',
       alternativo: '[data-tour="tabla-cajas-cerradas"]',
       titulo: 'Resumen de ventas',
-      texto: 'Las ventas de cada forma de pago y, al final, los retiros, aportes y entradas del turno.',
+      texto: 'Tocalo para ver las ventas de cada forma de pago y las anticipadas validadas.',
       antes: () => this.tutorialMostrarCajaCerrada(),
     },
     {
