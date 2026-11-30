@@ -173,6 +173,7 @@ public class CompraInternoController {
                 });
         if (c.getCliente() != null) {
             f.setClienteLocalidad(c.getCliente().getLocalidad());
+            f.setClienteFechaNacimiento(c.getCliente().getFechaNacimiento());
             f.setClienteEdad(c.getCliente().getEdad());
         }
         f.setPromocionNombre(c.getPromocion() != null ? c.getPromocion().getNombre() : null);

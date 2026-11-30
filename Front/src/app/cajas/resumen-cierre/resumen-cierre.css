@@ -1141,6 +1141,11 @@
   margin-bottom: 14px;
 }
 
+.acordeon-operaciones + .acciones-resumen {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+
 /* ---------- Desplegable de operaciones del turno ---------- */
 
 .acordeon-operaciones {
@@ -1363,14 +1368,12 @@
     grid-column: 1 / -1;
   }
 
-  /* "Borrar caja" al final, después del historial. */
   :host {
     display: flex;
     flex-direction: column;
   }
 
   .acciones-resumen {
-    order: 1;
     margin-top: 14px;
   }
 }

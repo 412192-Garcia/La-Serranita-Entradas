@@ -248,27 +248,41 @@
 
 <!-- ---------- Ventas por forma de pago ---------- -->
 <div class="bloque-desglose-ventas" data-tour="resumen-ventas">
-  <div class="cabecera-desglose-ventas">
-    <h3>{{ modoRevision() ? 'Corregir la caja' : 'Resumen de ventas' }}</h3>
-  </div>
-
   @if (!modoRevision()) {
-    @for (grupo of desglosePorFormaPago(); track grupo.clave) {
-      <ng-container [ngTemplateOutlet]="grupoDesgloseTpl" [ngTemplateOutletContext]="{ $implicit: grupo }" />
-    } @empty {
-      <p class="sin-datos-desglose">No hubo ventas en este turno.</p>
-    }
+    <div class="acordeon-operaciones" [class.abierto]="mostrarVentas()">
+      <button
+        type="button"
+        class="acordeon-operaciones-cabecera"
+        [attr.aria-expanded]="mostrarVentas()"
+        (click)="mostrarVentas.set(!mostrarVentas())">
+        <span>{{ desgloseAnticipadasValidadas().length > 0 ? 'Resumen de ventas y anticipadas validadas' : 'Resumen de ventas' }}</span>
+        <svg lucideChevronDown class="acordeon-operaciones-chevron" [strokeWidth]="2.5"></svg>
+      </button>
 
-    @if (desgloseAnticipadasValidadas().length > 0) {
-      <div class="cabecera-desglose-ventas cabecera-desglose-anticipadas">
-        <h3>Anticipadas validadas <small>(sin cobro en esta caja)</small></h3>
-      </div>
-      @for (grupo of desgloseAnticipadasValidadas(); track grupo.clave) {
-        <ng-container [ngTemplateOutlet]="grupoDesgloseTpl" [ngTemplateOutletContext]="{ $implicit: grupo }" />
+      @if (mostrarVentas()) {
+        <div class="acordeon-operaciones-cuerpo">
+          @for (grupo of desglosePorFormaPago(); track grupo.clave) {
+            <ng-container [ngTemplateOutlet]="grupoDesgloseTpl" [ngTemplateOutletContext]="{ $implicit: grupo }" />
+          } @empty {
+            <p class="sin-datos-desglose">No hubo ventas en este turno.</p>
+          }
+
+          @if (desgloseAnticipadasValidadas().length > 0) {
+            <div class="cabecera-desglose-ventas cabecera-desglose-anticipadas">
+              <h3>Anticipadas validadas <small>(sin cobro en esta caja)</small></h3>
+            </div>
+            @for (grupo of desgloseAnticipadasValidadas(); track grupo.clave) {
+              <ng-container [ngTemplateOutlet]="grupoDesgloseTpl" [ngTemplateOutletContext]="{ $implicit: grupo }" />
+            }
+          }
+        </div>
       }
-    }
+    </div>
   } @else {
 
+  <div class="cabecera-desglose-ventas">
+    <h3>Corregir la caja</h3>
+  </div>
   <div class="revision-dos-columnas">
     <div class="revision-col-conteo" data-tour="revision-conteo">
       <app-conteo-cierre [precarga]="caja()" [huboVentaDolares]="caja().huboVentaDolares" />
@@ -613,13 +627,6 @@
   }
 </div>
 
-@if (mostrarAcciones() && !modoRevision() && caja().habilitada !== false) {
-  <div class="acciones-resumen" data-tour="acciones-resumen">
-    <button type="button" class="btn-corregir-cierre" (click)="toggleRevision()">Corregir caja</button>
-    <button type="button" class="btn-borrar-caja" (click)="abrirModalDeshabilitar()">Borrar caja</button>
-  </div>
-}
-
 @if (mostrarModalDeshabilitar()) {
   <app-modal [cerrarAlTocarFondo]="false" (cerrar)="mostrarModalDeshabilitar.set(false)">
     <div class="dialogo-borrar-caja">
@@ -705,6 +712,13 @@
         }
       </div>
     }
+  </div>
+}
+
+@if (mostrarAcciones() && !modoRevision() && caja().habilitada !== false) {
+  <div class="acciones-resumen" data-tour="acciones-resumen">
+    <button type="button" class="btn-corregir-cierre" (click)="toggleRevision()">Corregir caja</button>
+    <button type="button" class="btn-borrar-caja" (click)="abrirModalDeshabilitar()">Borrar caja</button>
   </div>
 }
 

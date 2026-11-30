@@ -593,7 +593,7 @@ export class Entradas implements OnInit, OnDestroy, DoCheck {
         apellido: this.compraAcumulada.cliente?.apellido,
         email: this.compraAcumulada.cliente?.email,
         telefono: this.compraAcumulada.cliente?.telefono,
-        edad: this.compraAcumulada.cliente?.edad || null,
+        fechaNacimiento: this.compraAcumulada.cliente?.fechaNacimiento || null,
         localidad: this.compraAcumulada.cliente?.localidad || null
       },
       fecha: fechaFormateada,

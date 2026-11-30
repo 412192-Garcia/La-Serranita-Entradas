@@ -80,7 +80,7 @@ public class ExportacionService {
 
     public Archivo compras(BusquedaComprasFiltroDTO filtro) {
         Csv csv = new Csv("Código", "Día de visita", "Fecha de compra", "Estado", "Forma de pago", "Nombre", "Apellido",
-                "DNI", "Email", "Teléfono", "Localidad", "Edad", "Personas", "Detalle", "Descuento", "Cupón", "Promoción",
+                "DNI", "Email", "Teléfono", "Localidad", "Fecha de nacimiento", "Edad", "Personas", "Detalle", "Descuento", "Cupón", "Promoción",
                 "Total", "Fecha de pago", "Ingresó", "Validó", "Regalo para", "Email del regalo", "DNI del regalo");
         for (Compra c : comprasDelFiltro(filtro)) {
             Cliente cl = c.getCliente();
@@ -96,6 +96,7 @@ public class ExportacionService {
                     c.getContactEmail(),
                     c.getContactPhone(),
                     cl != null ? cl.getLocalidad() : null,
+                    cl != null ? cl.getFechaNacimiento() : null,
                     cl != null ? cl.getEdad() : null,
                     personas(c),
                     detalle(c),
@@ -120,7 +121,7 @@ public class ExportacionService {
             if (c.getCliente() == null) continue;
             porCliente.computeIfAbsent(c.getCliente().getId(), k -> new ArrayList<>()).add(c);
         }
-        Csv csv = new Csv("Nombre", "Apellido", "DNI", "Email", "Teléfono", "Localidad", "Edad", "Compras",
+        Csv csv = new Csv("Nombre", "Apellido", "DNI", "Email", "Teléfono", "Localidad", "Fecha de nacimiento", "Edad", "Compras",
                 "Personas", "Total pagado", "Primera compra", "Última compra", "Última visita");
         porCliente.values().stream()
                 .sorted(Comparator.comparing((List<Compra> l) -> textoOrden(l.get(0).getCliente().getApellido()))
@@ -138,6 +139,7 @@ public class ExportacionService {
                             recientes.stream().map(Compra::getContactEmail).filter(ExportacionService::conTexto).findFirst().orElse(null),
                             recientes.stream().map(Compra::getContactPhone).filter(ExportacionService::conTexto).findFirst().orElse(null),
                             cl.getLocalidad(),
+                            cl.getFechaNacimiento(),
                             cl.getEdad(),
                             compras.size(),
                             compras.stream().mapToInt(ExportacionService::personas).sum(),

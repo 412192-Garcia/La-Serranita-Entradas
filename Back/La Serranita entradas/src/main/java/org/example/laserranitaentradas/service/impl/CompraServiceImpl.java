@@ -407,6 +407,10 @@ public class CompraServiceImpl implements CompraService {
 
         Cliente cliente = null;
         if (clienteDTO != null && !esBlanco(clienteDTO.getDni())) {
+            LocalDate nacimiento = clienteDTO.getFechaNacimiento();
+            if (nacimiento != null && (nacimiento.isAfter(LocalDate.now()) || nacimiento.getYear() < 1900)) {
+                throw new IllegalArgumentException("La fecha de nacimiento no es válida.");
+            }
             String dniStr = clienteDTO.getDni().trim();
             String nombreTipeado = normalizarNombre(clienteDTO.getNombre(), clienteDTO.getApellido());
 
@@ -432,19 +436,24 @@ public class CompraServiceImpl implements CompraService {
                         .dni(dniStr)
                         .nombre(clienteDTO.getNombre())
                         .apellido(clienteDTO.getApellido())
-                        .edad(clienteDTO.getEdad())
+                        .fechaNacimiento(clienteDTO.getFechaNacimiento())
                         .localidad(clienteDTO.getLocalidad())
                         .build());
             } else if (mejorSimilitud >= 1.0 || Boolean.TRUE.equals(compraRequest.getConfirmarDniExistente())) {
                 // Nombre idéntico, o ya confirmó que es la misma persona.
                 cliente = mejorCandidato;
                 if (Boolean.TRUE.equals(compraRequest.getActualizarDatosCliente())) {
-                    // Eligió actualizar sus datos: se pisan nombre/apellido/edad/localidad
+                    // Eligió actualizar sus datos: se pisan nombre/apellido/nacimiento/localidad
                     // con lo recién tipeado.
                     cliente.setNombre(clienteDTO.getNombre());
                     cliente.setApellido(clienteDTO.getApellido());
-                    cliente.setEdad(clienteDTO.getEdad());
+                    if (clienteDTO.getFechaNacimiento() != null) {
+                        cliente.setFechaNacimiento(clienteDTO.getFechaNacimiento());
+                    }
                     cliente.setLocalidad(clienteDTO.getLocalidad());
+                    cliente = clienteService.create(cliente);
+                } else if (cliente.getFechaNacimiento() == null && clienteDTO.getFechaNacimiento() != null) {
+                    cliente.setFechaNacimiento(clienteDTO.getFechaNacimiento());
                     cliente = clienteService.create(cliente);
                 }
             } else {
@@ -1429,7 +1438,7 @@ public class CompraServiceImpl implements CompraService {
                         .dni(dniNuevo)
                         .nombre(!esBlanco(request.getNombre()) ? request.getNombre() : cliente.getNombre())
                         .apellido(!esBlanco(request.getApellido()) ? request.getApellido() : cliente.getApellido())
-                        .edad(cliente.getEdad())
+                        .fechaNacimiento(cliente.getFechaNacimiento())
                         .localidad(cliente.getLocalidad())
                         .build());
                 compra.setCliente(cliente);

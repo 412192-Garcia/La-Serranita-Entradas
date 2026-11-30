@@ -342,11 +342,27 @@ class ReporteServiceImplTest {
     }
 
     @Test
+    void generarResumen_anticipacionDelMismoDia_sePartePorHoras() {
+        // Compradas a las 12.
+        stubReporte(mpUsada("5000", DIA, DIA, DIA.atTime(11, 0)),
+                mpUsada("5000", DIA, DIA, DIA.atTime(13, 0)),
+                mpUsada("5000", DIA, DIA, DIA.atTime(14, 0)),
+                mpUsada("5000", DIA, DIA, DIA.atTime(15, 59)),
+                mpUsada("5000", DIA, DIA, DIA.atTime(16, 0)),
+                mpUsada("5000", DIA.minusDays(1), DIA, DIA.atTime(9, 0)));
+
+        ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
+
+        assertThat(resumen.getAnticipacionCompra()).extracting(AnticipacionCompraDTO::getCantidad)
+                .containsExactly(2L, 2L, 4L, 2L, 2L, 0L, 0L, 0L, 0L);
+    }
+
+    @Test
     void generarResumen_anticipacionDeCompra_caeEnElTramoDeDiasEntreCompraYUso() {
         // Comprada el 10/8, usada el 15/8: 5 días de antelación -> tramo "3 a 7 días".
         Compra cincoDias = mpUsada("5000", DIA.minusDays(5), DIA, DIA.atTime(11, 0));
-        // Comprada y usada el mismo día -> tramo "Mismo día".
-        Compra mismoDia = mpUsada("5000", DIA, DIA, DIA.atTime(12, 0));
+        // Comprada y usada el mismo día a los pocos minutos -> tramo "Menos de 1 h".
+        Compra mismoDia = mpUsada("5000", DIA, DIA, DIA.atTime(12, 59));
         // 40 días -> "Más de 30 días".
         Compra cuarentaDias = mpUsada("5000", DIA.minusDays(40), DIA, DIA.atTime(13, 0));
 
@@ -354,7 +370,7 @@ class ReporteServiceImplTest {
         ReporteResumenDTO resumen = service.generarResumen(DIA.minusDays(60), DIA, false);
 
         // Cada compra trae 2 pases (ver base()).
-        assertThat(anticipacion(resumen, "Mismo día")).isEqualTo(2);
+        assertThat(anticipacion(resumen, "Menos de 1 h")).isEqualTo(2);
         assertThat(anticipacion(resumen, "3 a 7 días")).isEqualTo(2);
         assertThat(anticipacion(resumen, "Más de 30 días")).isEqualTo(2);
         assertThat(anticipacion(resumen, "1 a 2 días")).isZero();
@@ -564,6 +580,28 @@ class ReporteServiceImplTest {
         assertThat(resumen.getAnticipadasPorPago()).extracting(a -> a.getClave(), a -> a.getCantidad(), a -> a.getEntradas())
                 .containsExactly(tuple("ONLINE", 1L, 2L), tuple("AL_LLEGAR", 1L, 2L), tuple("SIN_COBRAR", 1L, 2L));
         assertThat(resumen.getAnticipadasPorPago().get(1).getMonto()).isEqualByComparingTo("5000");
+    }
+
+    @Test
+    void generarResumen_comprasConEntradas_noCuentaLasQueNoTienenEntradas() {
+        Compra online = mpAprobada("7000", DIA, DIA);
+        Compra puerta = ventaPuerta("10000", FormaPago.EFECTIVO_BOLETERIA, DIA);
+        Compra soloArticulos = ventaPuerta("3000", FormaPago.EFECTIVO_BOLETERIA, DIA);
+        CompraDetalle articulo = new CompraDetalle();
+        articulo.setCantidad(1);
+        articulo.setPrecioUnitario(new BigDecimal("3000"));
+        soloArticulos.setDetalles(new ArrayList<>(List.of(articulo)));
+        Compra soloGratis = ventaPuerta("0", FormaPago.EFECTIVO_BOLETERIA, DIA);
+        soloGratis.getDetalles().get(0).getTipoEntrada().setPrecio(BigDecimal.ZERO);
+        stubReporte(online, puerta, soloArticulos, soloGratis);
+
+        ReporteResumenDTO pagas = service.generarResumen(DIA, DIA, false);
+        assertThat(pagas.getComprasConEntradasAnticipada()).isEqualTo(1);
+        assertThat(pagas.getComprasConEntradasBoleteria()).isEqualTo(1);
+        assertThat(pagas.getMontoComprasConEntradas()).isEqualByComparingTo("17000");
+
+        ReporteResumenDTO conGratis = service.generarResumen(DIA, DIA, true);
+        assertThat(conGratis.getComprasConEntradasBoleteria()).isEqualTo(2);
     }
 
     private static CompraDetalle detalleEntrada(int cantidad) {

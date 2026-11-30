@@ -2,6 +2,8 @@ package org.example.laserranitaentradas.model.dto;
 
 import lombok.Data;
 
+import java.time.LocalDate;
+
 @Data
 public class ClienteDTO {
     String dni;
@@ -10,7 +12,7 @@ public class ClienteDTO {
     String email;
     String telefono;
     /** Opcional. */
-    Integer edad;
+    LocalDate fechaNacimiento;
     /** Opcional. */
     String localidad;
 }

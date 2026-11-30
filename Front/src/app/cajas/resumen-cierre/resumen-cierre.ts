@@ -307,6 +307,7 @@ export class ResumenCierre {
 
   mostrarBilletes = signal(false);
   mostrarOperaciones = signal(false);
+  mostrarVentas = signal(false);
 
   /** Ventas y movimientos (retiros/aportes/entradas físicas) mezclados hacen difícil encontrar
    * algo puntual: mismo filtro que el detalle de una caja abierta (ver CajaOperaciones). */

@@ -109,7 +109,7 @@ export class CrearReserva {
         apellido: this.datos.cliente?.apellido,
         email: this.datos.cliente?.email,
         telefono: this.datos.cliente?.telefono,
-        edad: this.datos.cliente?.edad || null,
+        fechaNacimiento: this.datos.cliente?.fechaNacimiento || null,
         localidad: this.datos.cliente?.localidad || null,
       },
       fecha: fechaFormateada,

@@ -4,6 +4,7 @@ import lombok.Data;
 import org.example.laserranitaentradas.model.entity.FormaPago;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -15,6 +16,7 @@ public class CompraFichaDTO {
     private LocalDateTime fechaCompra;
 
     private String clienteLocalidad;
+    private LocalDate clienteFechaNacimiento;
     private Integer clienteEdad;
 
     private String promocionNombre;

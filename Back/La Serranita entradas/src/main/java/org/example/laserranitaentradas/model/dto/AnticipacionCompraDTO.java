@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public class AnticipacionCompraDTO {
-    /** "Mismo día", "1 a 2 días", etc. */
+    /** "Menos de 1 h", "1 a 2 días", etc. */
     private String etiqueta;
     private long cantidad;
 }

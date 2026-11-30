@@ -170,11 +170,20 @@ cd Front && npm ci && npx ng build --configuration production
 # como referencia si no se usa el contenedor de nginx que trae el repo)
 ```
 
-### Limitación conocida
+### Migraciones de la base
 
-El esquema de Postgres se crea con `ddl-auto=update` (Hibernate genera las tablas a partir de las
-entidades): cómodo para arrancar, pero sin el control de una herramienta de migraciones versionada
-(Flyway/Liquibase). Si el proyecto sigue creciendo, migrar a eso es lo recomendable.
+El esquema de Postgres lo maneja Flyway: al arrancar, el backend corre las migraciones de
+`src/main/resources/db/migration` que falten en esa base. Hibernate sólo controla que el esquema
+coincida con las entidades (`ddl-auto=validate`); si algo no cierra, el backend no arranca.
+
+- Al cambiar una entidad, agregar `V<n>__descripcion.sql` con el cambio. Nunca editar una migración ya
+  publicada: Flyway lo detecta y no arranca.
+- Los enums van como texto sin CHECK: un valor nuevo no necesita migración.
+- Una base anterior a Flyway tiene que haber pasado antes por la 0.10.11.
+- En dev (H2) no se usan: las tablas las crea Hibernate.
+
+`MigracionesPostgresTest` falla si falta una migración. En el CI corre siempre; para correrlo local hace
+falta un Postgres vacío en `MIGRACIONES_DB_URL`.
 
 ## Tests
 

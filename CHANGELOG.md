@@ -6,6 +6,17 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+- Base de datos: los ajustes se aplican solos al arrancar, ya no hay que correr scripts a mano.
+  **Antes de subir:** producción tiene que estar en la 0.10.11 y con un backup recién hecho.
+- Reportes, Resumen: dos números nuevos arriba, "Entradas por compra" (también separado en anticipada y en
+  puerta) y "Gasto por compra". Son promedios y no cuentan las ventas sin entradas, como las de sólo artículos.
+- Reportes: "Compras online sin completar" muestra sólo los totales; el resto se abre con "Ver análisis".
+- Reportes, "Anticipación de compra": "Mismo día" ahora se divide en menos de 1 h, 1 a 2 h, 2 a 4 h y más de 4 h.
+- Cajas y Hoy: en el detalle de una caja cerrada, el resumen de ventas y las anticipadas validadas quedan
+  en un desplegable cerrado; se abre al tocarlo. "Corregir caja" y "Borrar caja" pasan abajo del historial.
+- Compra: en vez de la edad se pide la fecha de nacimiento (sigue siendo opcional). En "Ver detalle" y en las
+  planillas salen la fecha y la edad al día de hoy. Si quien compra ya era cliente y no la tenía, se completa.
+
 ## 0.10.11 — 2026-11-29
 
 - Hoy: "Entradas" (ahora "Entradas pagas"), "Anticipadas para hoy" y las entradas de las recaudaciones

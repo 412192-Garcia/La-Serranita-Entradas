@@ -265,7 +265,6 @@ public class CompraController {
             cr.setDni(c.getCliente().getDni());
             cr.setNombre(c.getCliente().getNombre());
             cr.setApellido(c.getCliente().getApellido());
-            cr.setEdad(c.getCliente().getEdad());
             cr.setLocalidad(c.getCliente().getLocalidad());
             dto.setCliente(cr);
         }

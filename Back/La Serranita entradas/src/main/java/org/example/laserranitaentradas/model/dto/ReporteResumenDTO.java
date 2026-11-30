@@ -79,4 +79,10 @@ public class ReporteResumenDTO {
 
     /** Las 24 horas del día con la gente que entró en cada una, sumando todo el rango. */
     private List<IngresosPorHoraDTO> ingresosPorHora;
+
+    /** Compras cobradas con al menos una entrada contada: base de los promedios por compra. */
+    private long comprasConEntradasBoleteria;
+    private long comprasConEntradasAnticipada;
+    /** Lo cobrado en esas compras, con extras y artículos. */
+    private BigDecimal montoComprasConEntradas;
 }

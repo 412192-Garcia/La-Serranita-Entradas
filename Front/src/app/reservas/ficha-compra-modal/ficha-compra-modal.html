@@ -33,7 +33,7 @@
         @if (c.contactEmail) { <dt>Email</dt><dd>{{ c.contactEmail }}</dd> }
         @if (c.contactPhone) { <dt>Teléfono</dt><dd>{{ c.contactPhone }}</dd> }
         @if (f?.clienteLocalidad) { <dt>Localidad</dt><dd>{{ f?.clienteLocalidad }}</dd> }
-        @if (f?.clienteEdad) { <dt>Edad</dt><dd>{{ f?.clienteEdad }}</dd> }
+        @if (f?.clienteFechaNacimiento) { <dt>Nacimiento</dt><dd>{{ f?.clienteFechaNacimiento + 'T12:00:00' | date: 'dd/MM/yyyy' }} ({{ f?.clienteEdad }} años)</dd> }
       </dl>
     </section>
 
