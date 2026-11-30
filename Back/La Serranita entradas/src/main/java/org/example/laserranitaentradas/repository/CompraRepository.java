@@ -129,6 +129,16 @@ public interface CompraRepository extends JpaRepository<Compra, Long>, JpaSpecif
     /** Todo lo cobrado durante ese turno de caja, para calcular el efectivo esperado al cerrar. */
     List<Compra> findAllByCajaId(Long cajaId);
 
+    /** Ventas de caja cobradas en el período con alguna de esas formas, sin las de cajas borradas. */
+    @Query("SELECT c FROM Compra c JOIN FETCH c.caja k JOIN FETCH k.usuario WHERE c.estado IN :estados " +
+            "AND (c.formaPago IN :formas OR c.formaPagoSecundaria IN :formas) AND c.montoTotal > 0 " +
+            "AND c.fechaValidacion >= :desde AND c.fechaValidacion < :hasta AND k.fechaApertura >= :primeraCaja " +
+            "AND (k.habilitada IS NULL OR k.habilitada = true) ORDER BY c.fechaValidacion DESC")
+    List<Compra> cobradasEnCajaCon(@Param("formas") java.util.Collection<FormaPago> formas,
+                                   @Param("estados") java.util.Collection<EstadoCompra> estados,
+                                   @Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta,
+                                   @Param("primeraCaja") LocalDateTime primeraCaja);
+
     /** Igual que findAllByCajaId pero con detalles, cliente y promo ya cargados (una consulta, no una por venta). */
     @Query("SELECT DISTINCT c FROM Compra c LEFT JOIN FETCH c.detalles LEFT JOIN FETCH c.cliente LEFT JOIN FETCH c.promocion WHERE c.caja.id = :cajaId")
     List<Compra> findAllByCajaIdConDetalles(@Param("cajaId") Long cajaId);
@@ -152,9 +162,11 @@ public interface CompraRepository extends JpaRepository<Compra, Long>, JpaSpecif
                                                            @Param("desde") LocalDateTime desde,
                                                            @Param("hasta") LocalDateTime hasta);
 
-    /** [idCaja, total vendido con esas formas de pago, sin canceladas] por caja, en lote. */
-    @Query("SELECT c.caja.id, COALESCE(SUM(c.montoTotal), 0) FROM Compra c " +
-            "WHERE c.caja.id IN :cajaIds AND c.formaPago IN :formas AND c.estado <> :cancelado GROUP BY c.caja.id")
+    /** [idCaja, total cobrado con esas formas de pago, sin canceladas] por caja, en lote. De un pago mixto, sólo su parte. */
+    @Query("SELECT c.caja.id, COALESCE(SUM(" +
+            "(CASE WHEN c.formaPago IN :formas THEN c.montoTotal - COALESCE(c.montoFormaPagoSecundaria, 0) ELSE 0 END) + " +
+            "(CASE WHEN c.formaPagoSecundaria IN :formas THEN COALESCE(c.montoFormaPagoSecundaria, 0) ELSE 0 END)), 0) " +
+            "FROM Compra c WHERE c.caja.id IN :cajaIds AND c.estado <> :cancelado GROUP BY c.caja.id")
     List<Object[]> sumMontoPorCajaYFormas(@Param("cajaIds") List<Long> cajaIds,
                                           @Param("formas") Collection<FormaPago> formas,
                                           @Param("cancelado") EstadoCompra cancelado);

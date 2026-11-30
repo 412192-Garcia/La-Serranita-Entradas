@@ -6,10 +6,11 @@ export interface FacturaPredeterminada {
   efectivo: 'IMPRIMIR' | 'MAIL';
   tarjeta: 'IMPRIMIR' | 'MAIL';
   qr: 'IMPRIMIR' | 'MAIL';
+  mixto: 'IMPRIMIR' | 'MAIL';
 }
 
-/** Lo de siempre: efectivo sin factura (mail vacío), tarjeta y QR impresas. */
-export const FACTURA_PREDETERMINADA_INICIAL: FacturaPredeterminada = { efectivo: 'MAIL', tarjeta: 'IMPRIMIR', qr: 'IMPRIMIR' };
+/** Lo de siempre: efectivo sin factura (mail vacío), tarjeta, QR y mixto impresas. */
+export const FACTURA_PREDETERMINADA_INICIAL: FacturaPredeterminada = { efectivo: 'MAIL', tarjeta: 'IMPRIMIR', qr: 'IMPRIMIR', mixto: 'IMPRIMIR' };
 
 export type EstadoFactura = 'PENDIENTE' | 'EMITIDA' | 'ERROR' | 'ANULADA';
 
@@ -84,6 +85,39 @@ export interface DesfaseNumeracion {
   tipoComprobante: number;
   ultimoBase: number;
   ultimoArca: number;
+}
+
+export interface FacturadoOrigen {
+  cantidad: number;
+  /** Ya con las notas de crédito restadas. */
+  total: number;
+}
+
+export interface VentaSinFactura {
+  compraId: number;
+  codigo: string;
+  fecha: string;
+  boletero: string;
+  formaPago: string;
+  formaPagoSecundaria: string | null;
+  total: number;
+  /** La parte con tarjeta y QR. */
+  monto: number;
+}
+
+/** Acciones > Facturación > Control: lo facturado en un período. */
+export interface Facturado {
+  boleteria: FacturadoOrigen;
+  online: FacturadoOrigen;
+  manual: FacturadoOrigen;
+  cantidadNotasCredito: number;
+  totalNotasCredito: number;
+  /** Lo cobrado con tarjeta y QR en las cajas. */
+  cobradoPosnet: number;
+  /** Lo cobrado en efectivo en las cajas, y cuánto de eso tiene factura. */
+  cobradoEfectivo: number;
+  efectivoFacturado: number;
+  sinFacturar: VentaSinFactura[];
 }
 
 export interface TotalesFacturacion {

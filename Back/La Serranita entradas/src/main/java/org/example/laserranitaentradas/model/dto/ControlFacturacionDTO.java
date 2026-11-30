@@ -29,6 +29,6 @@ public record ControlFacturacionDTO(
     /** Último número del punto de venta y tipo: el de la base y el que informa ARCA. */
     public record Desfase(int puntoVenta, int tipoComprobante, long ultimoBase, long ultimoArca) {}
 
-    /** Totales de un punto de venta y tipo de comprobante en un período (Listado para el contador). */
+    /** Totales de un punto de venta y tipo de comprobante en un período (Comprobantes emitidos). */
     public record Totales(int puntoVenta, int tipoComprobante, long cantidad, BigDecimal total, BigDecimal neto, BigDecimal iva) {}
 }

@@ -704,6 +704,7 @@ public class CajaServiceImpl implements CajaService {
         // Retiros y posnet sólo para las filas de la página.
         List<Caja> filas = pagina.getContent();
         Map<Long, BigDecimal> difPosnet = diferenciaPosnetPorCaja(filas.stream().map(Caja::getId).toList());
+        Map<Long, BigDecimal> faltaFacturar = faltaFacturarPorCaja(filas);
 
         List<CajaResumenReporteDTO> contenido = filas.stream()
                 .map(caja -> new CajaResumenReporteDTO(
@@ -717,7 +718,8 @@ public class CajaServiceImpl implements CajaService {
                         caja.getMontoContado(),
                         caja.getDiferencia(),
                         difPosnet.getOrDefault(caja.getId(), BigDecimal.ZERO),
-                        caja.getControlOmitido()
+                        caja.getControlOmitido(),
+                        faltaFacturar.getOrDefault(caja.getId(), BigDecimal.ZERO)
                 ))
                 .toList();
 
@@ -772,6 +774,7 @@ public class CajaServiceImpl implements CajaService {
                 .filter(Caja::estaHabilitada)
                 .toList();
         Map<Long, BigDecimal> difPosnet = diferenciaPosnetPorCaja(cajas.stream().map(Caja::getId).toList());
+        Map<Long, BigDecimal> faltaFacturar = faltaFacturarPorCaja(cajas);
         return cajas.stream()
                 .map(caja -> {
                     List<Compra> compras = compraRepository.findAllByCajaId(caja.getId());
@@ -796,6 +799,7 @@ public class CajaServiceImpl implements CajaService {
                                     : caja.getMontoContado())
                             .diferencia(neto)
                             .controlOmitido(caja.getControlOmitido())
+                            .faltaFacturar(abierta ? null : faltaFacturar.getOrDefault(caja.getId(), BigDecimal.ZERO))
                             .build();
                 })
                 .toList();
@@ -968,6 +972,34 @@ public class CajaServiceImpl implements CajaService {
             resultado.put(id, dif);
         }
         return resultado;
+    }
+
+    /** Igual que el "Facturado" del detalle: lo que espera CAE cuenta como facturado y los ajustes se aplican. */
+    @Override
+    public Map<Long, BigDecimal> faltaFacturarPorCaja(List<Caja> cajas) {
+        LocalDateTime desde = facturaRepository.aperturaPrimeraCajaFacturada();
+        if (desde == null) return Map.of();
+        // Las de antes de empezar a facturar no deben nada.
+        List<Long> ids = cajas.stream().filter(c -> !c.getFechaApertura().isBefore(desde)).map(Caja::getId).toList();
+        if (ids.isEmpty()) return Map.of();
+
+        Map<Long, BigDecimal> falta = new java.util.HashMap<>(agruparPorCaja(
+                compraRepository.sumMontoPorCajaYFormas(ids, FORMAS_POSNET_DIF, EstadoCompra.CANCELADO)));
+        agruparPorCaja(ajusteCajaRepository.netoPorCajaYFormas(ids, FORMAS_POSNET_DIF))
+                .forEach((id, neto) -> falta.merge(id, neto, BigDecimal::add));
+        for (Object[] fila : facturaRepository.totalesPorCajas(ids)) {
+            Long id = ((Number) fila[0]).longValue();
+            int tipo = ((Number) fila[1]).intValue();
+            EstadoFactura estado = (EstadoFactura) fila[2];
+            BigDecimal suma = new BigDecimal(fila[3].toString());
+            if (tipo == WsfeService.CBTE_TIPO_FACTURA_B && estado != EstadoFactura.ANULADA) {
+                falta.merge(id, suma.negate(), BigDecimal::add);
+            } else if (tipo == WsfeService.CBTE_TIPO_NOTA_CREDITO_B && estado == EstadoFactura.EMITIDA) {
+                falta.merge(id, suma, BigDecimal::add);
+            }
+        }
+        falta.values().removeIf(v -> v.signum() <= 0);
+        return falta;
     }
 
     /** Filas [idCaja, valor] de un GROUP BY a Map; el valor puede venir Long o BigDecimal. */
@@ -1180,6 +1212,7 @@ public class CajaServiceImpl implements CajaService {
                     .montoArticulos(montoArticulos(compra))
                     .segmentosEntrada(segmentosEntrada(compra))
                     .formaPago(compra.getFormaPago())
+                    .formaPagoSecundaria(compra.getFormaPagoSecundaria())
                     .pagoEnDolares(compra.getCotizacionDolar() != null)
                     .detalle(detalle)
                     .compraId(compra.getId())

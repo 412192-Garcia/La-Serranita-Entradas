@@ -102,6 +102,7 @@
               {{ c.usuarioNombre }}
               @if (!c.fechaCierre) { <span class="badge badge-abierta">Abierta</span> }
               @if (c.controlOmitido) { <span class="badge badge-sin-control" title="Se vendió sin la apertura formal de caja">Sin control</span> }
+              @if (facturacionHabilitada() && (c.faltaFacturar ?? 0) > 0) { <span class="badge badge-falta-facturar" title="Cobrado con tarjeta o QR y sin facturar">Falta facturar {{ c.faltaFacturar | pesos }}</span> }
             </span>
             <span class="fc-dato" data-label="Horario">{{ c.fechaApertura | date: 'HH:mm' }}@if (c.fechaCierre) { a {{ c.fechaCierre | date: (c.fechaCierre.slice(0, 10) === dia() ? 'HH:mm' : 'dd/MM HH:mm') }}}</span>
             <span class="fc-oculto" data-label="Inicial">{{ c.controlOmitido ? '—' : (c.montoInicial | pesos) }}</span>

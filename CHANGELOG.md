@@ -6,6 +6,15 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+- Acciones, Facturación, Control: se ve lo facturado en el período (boletería, online y manuales), lo cobrado
+  con tarjeta y QR y en efectivo, y qué ventas con tarjeta o QR quedaron sin factura, para facturarlas desde ahí. "Listado para
+  el contador" pasa a llamarse "Comprobantes emitidos".
+- Venta, pago mixto: la factura que viene marcada ya no depende de la primera forma de pago. Se elige en
+  Configuración, Cobros ("Pago mixto"; arranca en "Imprimir factura") y la factura sale por el total.
+- Cajas y Hoy: una caja cerrada a la que le faltó facturar tarjeta o QR lleva la marca "Falta facturar".
+- Cajas, Hoy y Reportes: la diferencia de posnet ya cuenta la parte con tarjeta o QR de los pagos mixtos
+  (mostraba una diferencia que no existía). En el detalle de la caja, esas ventas dicen las dos formas de pago.
+
 ## 0.10.12 — 2026-11-29
 
 - Base de datos: los ajustes se aplican solos al arrancar, ya no hay que correr scripts a mano.

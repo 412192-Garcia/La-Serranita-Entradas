@@ -119,6 +119,9 @@ public interface CajaService {
     /** Diferencia de tarjeta + QR por caja, con ajustes (positivo = sobró). En lote para listados y KPIs. */
     java.util.Map<Long, java.math.BigDecimal> diferenciaPosnetPorCaja(java.util.List<Long> cajaIds);
 
+    /** Por caja, lo cobrado con tarjeta y QR que no se facturó. Sólo las que les falta algo. */
+    java.util.Map<Long, java.math.BigDecimal> faltaFacturarPorCaja(java.util.List<Caja> cajas);
+
     /** Saca una caja cerrada de listados, KPIs y reporte (habilitada=false). Irreversible desde la app. */
     CajaResponseDTO deshabilitarCaja(Long cajaId);
 }

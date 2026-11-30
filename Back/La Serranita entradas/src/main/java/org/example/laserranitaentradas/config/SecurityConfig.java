@@ -94,7 +94,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/interno/facturas/manual", "/api/interno/facturas/manual/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/interno/facturas/padron/*").hasRole("ADMIN")
                 .requestMatchers("/api/interno/facturas/control/**", "/api/interno/facturas/control").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/api/interno/facturas/totales", "/api/interno/facturas/exportar").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/interno/facturas/totales", "/api/interno/facturas/facturado",
+                        "/api/interno/facturas/exportar").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/interno/facturas/manuales").hasRole("ADMIN")
                 .requestMatchers("/api/interno/exportar/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/interno/vouchers/manuales").hasRole("ADMIN")

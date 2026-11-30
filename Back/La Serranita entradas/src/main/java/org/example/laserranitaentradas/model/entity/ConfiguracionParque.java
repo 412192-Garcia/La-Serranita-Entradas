@@ -54,4 +54,9 @@ public class ConfiguracionParque extends BaseEntity {
     @Builder.Default
     private DestinoFactura facturaQr = DestinoFactura.IMPRIMIR;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "factura_mixto", nullable = false, length = 20, columnDefinition = "varchar(20) default 'IMPRIMIR'")
+    @Builder.Default
+    private DestinoFactura facturaMixto = DestinoFactura.IMPRIMIR;
+
 }

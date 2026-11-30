@@ -24,4 +24,6 @@ public class CajaResumenReporteDTO {
     private BigDecimal diferenciaPosnet;
     /** true = se abrió con "vender sin control de caja": diferencia $0 siempre, no es un cierre real. */
     private Boolean controlOmitido;
+    /** Lo cobrado con tarjeta y QR que quedó sin facturar. 0 = nada. */
+    private BigDecimal faltaFacturar;
 }

@@ -28,6 +28,7 @@ export class ConfiguracionFacturaPredeterminada implements OnInit {
     { clave: 'efectivo', etiqueta: 'Efectivo' },
     { clave: 'tarjeta', etiqueta: 'Tarjeta' },
     { clave: 'qr', etiqueta: 'QR' },
+    { clave: 'mixto', etiqueta: 'Pago mixto' },
   ];
 
   actual = signal<FacturaPredeterminada | null>(null);

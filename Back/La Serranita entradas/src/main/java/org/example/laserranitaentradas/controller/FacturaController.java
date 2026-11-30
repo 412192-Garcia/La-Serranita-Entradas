@@ -9,6 +9,7 @@ import org.example.laserranitaentradas.model.dto.FacturaManualDTO;
 import org.example.laserranitaentradas.model.dto.FacturaManualLoteDTO;
 import org.example.laserranitaentradas.model.dto.FacturaPredeterminadaDTO;
 import org.example.laserranitaentradas.model.dto.FacturaResponseDTO;
+import org.example.laserranitaentradas.model.dto.FacturadoDTO;
 import org.example.laserranitaentradas.model.dto.FacturacionPosDTO;
 import org.example.laserranitaentradas.model.dto.PadronContribuyenteDTO;
 import org.example.laserranitaentradas.service.afip.PadronService;
@@ -123,6 +124,12 @@ public class FacturaController {
     @Operation(summary = "Totales facturados por punto de venta y tipo en un período (ADMIN)")
     public List<ControlFacturacionDTO.Totales> totales(@RequestParam java.time.LocalDate desde, @RequestParam java.time.LocalDate hasta) {
         return facturaService.totales(desde, hasta);
+    }
+
+    @GetMapping("/facturado")
+    @Operation(summary = "Lo facturado en un período y las ventas con tarjeta o QR sin factura (ADMIN)")
+    public FacturadoDTO facturado(@RequestParam java.time.LocalDate desde, @RequestParam java.time.LocalDate hasta) {
+        return ventasFacturasService.facturado(desde, hasta);
     }
 
     @GetMapping(value = "/exportar", produces = "text/csv")

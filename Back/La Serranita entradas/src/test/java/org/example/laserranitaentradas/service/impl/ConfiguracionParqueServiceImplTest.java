@@ -97,20 +97,30 @@ class ConfiguracionParqueServiceImplTest {
         conConfiguracionExistente();
 
         ConfiguracionParque r = service.actualizarFacturaPredeterminada(
-                new FacturaPredeterminadaDTO(DestinoFactura.IMPRIMIR, DestinoFactura.MAIL, DestinoFactura.MAIL));
+                new FacturaPredeterminadaDTO(DestinoFactura.IMPRIMIR, DestinoFactura.MAIL, DestinoFactura.MAIL, DestinoFactura.MAIL));
 
         assertThat(r.getFacturaEfectivo()).isEqualTo(DestinoFactura.IMPRIMIR);
         assertThat(r.getFacturaTarjeta()).isEqualTo(DestinoFactura.MAIL);
         assertThat(r.getFacturaQr()).isEqualTo(DestinoFactura.MAIL);
+        assertThat(r.getFacturaMixto()).isEqualTo(DestinoFactura.MAIL);
+    }
+
+    @Test
+    void sinPagoMixtoEnElPedidoDejaElQueEstaba() {
+        conConfiguracionExistente();
+        ConfiguracionParque r = service.actualizarFacturaPredeterminada(
+                new FacturaPredeterminadaDTO(DestinoFactura.MAIL, DestinoFactura.MAIL, DestinoFactura.MAIL, null));
+
+        assertThat(r.getFacturaMixto()).isEqualTo(DestinoFactura.IMPRIMIR);
     }
 
     @Test
     void rechazaUnaFacturaPorDefectoSinElegirOQueNoEsDelPos() {
         assertThatThrownBy(() -> service.actualizarFacturaPredeterminada(
-                new FacturaPredeterminadaDTO(null, DestinoFactura.IMPRIMIR, DestinoFactura.IMPRIMIR)))
+                new FacturaPredeterminadaDTO(null, DestinoFactura.IMPRIMIR, DestinoFactura.IMPRIMIR, DestinoFactura.IMPRIMIR)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.actualizarFacturaPredeterminada(
-                new FacturaPredeterminadaDTO(DestinoFactura.MAIL, DestinoFactura.NINGUNO, DestinoFactura.IMPRIMIR)))
+                new FacturaPredeterminadaDTO(DestinoFactura.MAIL, DestinoFactura.NINGUNO, DestinoFactura.IMPRIMIR, DestinoFactura.IMPRIMIR)))
                 .isInstanceOf(IllegalArgumentException.class);
 
         verify(repository, never()).save(any());

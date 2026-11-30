@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AjusteCaja, AjusteCajaInput, Caja, CajaService, OperacionCaja, SegmentoEntrada, etiquetaTipoOperacion } from '../../services/caja.service';
+import { AjusteCaja, AjusteCajaInput, Caja, CajaService, OperacionCaja, SegmentoEntrada, etiquetaFormaDeVenta, etiquetaTipoOperacion } from '../../services/caja.service';
 import { ConfiguracionService, DescuentoEfectivo } from '../../services/configuracion.service';
 import { TipoEntradaService } from '../../services/tipo-entrada.service';
 import { ArticuloVarioService } from '../../services/articulo-vario.service';
@@ -400,8 +400,10 @@ export class ResumenCierre {
    * validadas sin cobro (this.anticipadasValidadas()) — misma forma, distinta fuente. */
   private agruparPorFormaPago(ops: OperacionCaja[]): GrupoLectura[] {
     const grupos = new Map<string, GrupoLectura>();
-    const grupoDe = (forma: string | null) => {
-      const { clave, etiqueta } = this.grupoLectura(forma);
+    const grupoDe = (op: OperacionCaja) => {
+      // Un pago mixto va en su propio grupo ("Efectivo + QR"): sumarlo entero a una forma mentiría.
+      const mixto = op.formaPagoSecundaria ? etiquetaFormaDeVenta(op) : null;
+      const { clave, etiqueta } = mixto ? { clave: mixto, etiqueta: mixto } : this.grupoLectura(op.formaPago);
       let g = grupos.get(clave);
       if (!g) { g = { clave, etiqueta, subtotal: 0, items: [] }; grupos.set(clave, g); }
       return g;
@@ -423,7 +425,7 @@ export class ResumenCierre {
       const art = this.montoArticulos(op);
       const segs = op.segmentosEntrada ?? [];
       if (segs.length === 0 && monto === 0) continue; // 100% gratis: no se muestra
-      const g = grupoDe(op.formaPago);
+      const g = grupoDe(op);
       g.subtotal += monto;
       for (const s of segs) acc(g, `${s.cantidad}x ${s.tipoNombre}`, descuentoDeSegmento(s), s.monto);
       if (art > 0) acc(g, 'Artículos varios', SIN_DESCUENTO, art);

@@ -499,8 +499,7 @@ export class CarritoVenta {
       } else if (disponible && !untracked(() => this.destinoElegidoAMano())) {
         // Y al revés: si se pasó a mail sólo porque la ticketera no estaba (y el cajero no tocó
         // nada), cuando vuelve se recupera lo que corresponde a la forma de pago.
-        const formaPago = untracked(() => this.formaPago());
-        if (formaPago !== null) untracked(() => this.aplicarDestinoFacturaPorDefecto(formaPago));
+        untracked(() => this.aplicarDestinoFacturaPorDefecto());
       }
     });
 
@@ -627,7 +626,12 @@ export class CarritoVenta {
   }
 
   private limpiarPagoMixto(): void {
+    const eraMixto = this.pagoMixtoActivo();
     this.pagoMixtoActivo.set(false);
+    if (eraMixto) {
+      this.destinoElegidoAMano.set(false);
+      this.aplicarDestinoFacturaPorDefecto();
+    }
     this.formaPagoSecundaria.set(null);
     this.montoMixto.set({ rol: 'secundaria', valor: null });
   }
@@ -642,9 +646,10 @@ export class CarritoVenta {
   setFormaPago(formaPago: FormaPagoPos): void {
     const anterior = this.formaPago();
     this.formaPago.set(formaPago);
-    if (formaPago !== anterior) {
+    // En un pago mixto la factura no depende de las partes.
+    if (formaPago !== anterior && !this.pagoMixtoActivo()) {
       this.destinoElegidoAMano.set(false);
-      this.aplicarDestinoFacturaPorDefecto(formaPago);
+      this.aplicarDestinoFacturaPorDefecto();
     }
     if (formaPago !== 'EFECTIVO_BOLETERIA') {
       this.limpiarPagoDolares();
@@ -661,10 +666,13 @@ export class CarritoVenta {
   /** Lo que diga Configuración > Cobros para esa forma de pago; sin ticketera, mail (vacío = sin
    * factura). El email que ya se haya tipeado no se borra: cambiar de forma de pago no debería
    * hacer perder lo cargado. */
-  private aplicarDestinoFacturaPorDefecto(formaPago: FormaPagoPos): void {
+  private aplicarDestinoFacturaPorDefecto(): void {
     const predeterminada = this.facturaService.predeterminada();
+    const formaPago = this.formaPago();
+    const mixto = this.pagoMixtoActivo();
+    if (formaPago === null && !mixto) return;
     const destino =
-      formaPago === 'EFECTIVO_BOLETERIA' ? predeterminada.efectivo : formaPago === 'TARJETA' ? predeterminada.tarjeta : predeterminada.qr;
+      mixto ? predeterminada.mixto : formaPago === 'EFECTIVO_BOLETERIA' ? predeterminada.efectivo : formaPago === 'TARJETA' ? predeterminada.tarjeta : predeterminada.qr;
     this.destinoFactura.set(destino === 'IMPRIMIR' && this.imprimirFacturaDisponible() ? 'IMPRIMIR' : 'MAIL');
   }
 
@@ -700,7 +708,11 @@ export class CarritoVenta {
       this.limpiarPagoMixto();
       return;
     }
-    this.pagoMixtoActivo.set(true);
+    if (!this.pagoMixtoActivo()) {
+      this.pagoMixtoActivo.set(true);
+      this.destinoElegidoAMano.set(false);
+      this.aplicarDestinoFacturaPorDefecto();
+    }
     this.limpiarPagoDolares();
   }
 

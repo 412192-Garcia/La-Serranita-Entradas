@@ -56,6 +56,10 @@ public class ConfiguracionParqueServiceImpl implements ConfiguracionParqueServic
         config.setFacturaEfectivo(efectivo);
         config.setFacturaTarjeta(tarjeta);
         config.setFacturaQr(qr);
+        // Null = pantalla vieja que no lo manda: queda como estaba.
+        if (predeterminada.mixto() != null) {
+            config.setFacturaMixto(validarDestino(predeterminada.mixto(), "pago mixto"));
+        }
         return configuracionParqueRepository.save(config);
     }
 

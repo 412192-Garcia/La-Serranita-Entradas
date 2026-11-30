@@ -3,6 +3,7 @@ package org.example.laserranitaentradas.service.factura;
 import org.example.laserranitaentradas.config.UsuarioAutenticado;
 import org.example.laserranitaentradas.model.dto.FacturaResponseDTO;
 import org.example.laserranitaentradas.model.dto.FacturacionPosDTO;
+import org.example.laserranitaentradas.model.dto.FacturadoDTO;
 import org.example.laserranitaentradas.model.dto.VentaFacturaDTO;
 import org.example.laserranitaentradas.model.entity.*;
 import org.example.laserranitaentradas.repository.CajaRepository;
@@ -14,17 +15,22 @@ import org.example.laserranitaentradas.repository.CompraRepository;
 import org.example.laserranitaentradas.repository.FacturaRepository;
 import org.example.laserranitaentradas.service.EmailService;
 import org.example.laserranitaentradas.service.FacturaService;
+import org.example.laserranitaentradas.service.afip.WsfeService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Ventana "Ventas y facturas": recuperar la factura de una venta o facturar una que se cobró sin factura. El
@@ -36,6 +42,9 @@ public class VentasFacturasService {
     private static final String EMAIL_VALIDO = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
     /** Ventas que se cobraron de verdad y se pueden facturar (ni canceladas ni reservas sin cobrar). */
     private static final Set<EstadoCompra> FACTURABLES = Set.of(EstadoCompra.VENDIDO_EN_PUERTA, EstadoCompra.USADO);
+
+    private static final Set<FormaPago> FORMAS_CAJA = Set.of(FormaPago.EFECTIVO_BOLETERIA, FormaPago.TARJETA, FormaPago.MERCADO_PAGO_QR);
+    private static final Set<FormaPago> FORMAS_POSNET = Set.of(FormaPago.TARJETA, FormaPago.MERCADO_PAGO_QR);
 
     private final CajaRepository cajaRepository;
     private final CompraRepository compraRepository;
@@ -101,6 +110,55 @@ public class VentasFacturasService {
                 anticipada, titular,
                 point != null ? point.getMedioPago() : null, point != null ? point.getTipoMedio() : null,
                 point != null ? point.getCuotas() : null, corregibleHasta, correcciones);
+    }
+
+    /** Lo facturado en el período y las ventas con tarjeta o QR que quedaron sin factura. */
+    @Transactional(readOnly = true)
+    public FacturadoDTO facturado(LocalDate desde, LocalDate hasta) {
+        List<Factura> emitidas = facturaRepository.emitidasEntre(desde, hasta);
+        List<Factura> notas = emitidas.stream().filter(f -> WsfeService.esNotaDeCredito(f.getTipoComprobante())).toList();
+
+        // Antes de la primera caja que facturó no se facturaba: esas ventas no faltan.
+        LocalDateTime primeraCaja = facturaRepository.aperturaPrimeraCajaFacturada();
+        List<Compra> ventas = primeraCaja == null ? List.of() : compraRepository.cobradasEnCajaCon(FORMAS_CAJA,
+                FACTURABLES, desde.atStartOfDay(), hasta.plusDays(1).atStartOfDay(), primeraCaja);
+        List<Long> ids = ventas.stream().map(Compra::getId).toList();
+        Set<Long> facturadas = ids.isEmpty() ? Set.of()
+                : facturaRepository.findByCompraIdInAndTipoComprobante(ids, WsfeService.CBTE_TIPO_FACTURA_B).stream()
+                .filter(f -> f.getEstado() != EstadoFactura.ANULADA && !Boolean.TRUE.equals(f.getAnulacionPedida()))
+                .map(f -> f.getCompra().getId()).collect(Collectors.toSet());
+        List<FacturadoDTO.VentaSinFactura> sinFacturar = ventas.stream()
+                .filter(c -> montoPosnet(c).signum() > 0 && !facturadas.contains(c.getId()))
+                .map(c -> new FacturadoDTO.VentaSinFactura(c.getId(), c.getCodigoReserva(), c.getFechaValidacion(),
+                        c.getCaja().getUsuario().getNombre() + " " + c.getCaja().getUsuario().getApellido(),
+                        c.getFormaPago(), c.getFormaPagoSecundaria(), c.getMontoTotal(), montoPosnet(c)))
+                .toList();
+
+        return new FacturadoDTO(
+                origen(emitidas, f -> f.getCompra() != null && f.getCompra().getCaja() != null),
+                origen(emitidas, f -> f.getCompra() != null && f.getCompra().getCaja() == null),
+                origen(emitidas, f -> f.getCompra() == null),
+                notas.size(), sumar(notas.stream().map(Factura::getImporteTotal)),
+                sumar(ventas.stream().map(VentasFacturasService::montoPosnet)),
+                sumar(ventas.stream().map(c -> c.montoPorForma(FormaPago.EFECTIVO_BOLETERIA))),
+                sumar(ventas.stream().filter(c -> facturadas.contains(c.getId()))
+                        .map(c -> c.montoPorForma(FormaPago.EFECTIVO_BOLETERIA))),
+                sinFacturar);
+    }
+
+    private static FacturadoDTO.Origen origen(List<Factura> emitidas, Predicate<Factura> filtro) {
+        List<Factura> suyas = emitidas.stream().filter(filtro).toList();
+        long facturas = suyas.stream().filter(f -> !WsfeService.esNotaDeCredito(f.getTipoComprobante())).count();
+        return new FacturadoDTO.Origen(facturas, sumar(suyas.stream().map(f ->
+                WsfeService.esNotaDeCredito(f.getTipoComprobante()) ? f.getImporteTotal().negate() : f.getImporteTotal())));
+    }
+
+    private static BigDecimal montoPosnet(Compra c) {
+        return sumar(FORMAS_POSNET.stream().map(c::montoPorForma));
+    }
+
+    private static BigDecimal sumar(Stream<BigDecimal> montos) {
+        return montos.reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private static String nombre(CompraDetalle d) {
