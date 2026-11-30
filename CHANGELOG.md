@@ -6,6 +6,8 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+## 0.10.12 — 2026-11-29
+
 - Base de datos: los ajustes se aplican solos al arrancar, ya no hay que correr scripts a mano.
   **Antes de subir:** producción tiene que estar en la 0.10.11 y con un backup recién hecho.
 - Reportes, Resumen: dos números nuevos arriba, "Entradas por compra" (también separado en anticipada y en
