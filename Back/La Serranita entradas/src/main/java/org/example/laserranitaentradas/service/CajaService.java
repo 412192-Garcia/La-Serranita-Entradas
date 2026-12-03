@@ -122,6 +122,9 @@ public interface CajaService {
     /** Por caja, lo cobrado con tarjeta y QR que no se facturó. Sólo las que les falta algo. */
     java.util.Map<Long, java.math.BigDecimal> faltaFacturarPorCaja(java.util.List<Caja> cajas);
 
+    /** Da por visto (o vuelve a marcar) lo que falta facturar de una caja cerrada. */
+    void marcarFaltaFacturarVisto(Long cajaId, boolean visto);
+
     /** Saca una caja cerrada de listados, KPIs y reporte (habilitada=false). Irreversible desde la app. */
     CajaResponseDTO deshabilitarCaja(Long cajaId);
 }

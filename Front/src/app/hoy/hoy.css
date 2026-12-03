@@ -135,11 +135,6 @@
   background-color: var(--color-bg-soft);
 }
 
-.badge-falta-facturar {
-  background-color: var(--color-danger-light);
-  color: var(--color-danger-dark);
-}
-
 .badge-sin-control {
   background-color: var(--color-border);
   color: var(--color-text-secondary);

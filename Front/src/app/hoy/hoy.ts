@@ -12,6 +12,7 @@ import { ResumenCierre } from '../cajas/resumen-cierre/resumen-cierre';
 import { CajaOperaciones } from '../cajas/caja-operaciones/caja-operaciones';
 import { cerrarConAtrasEnCelular } from '../shared/modal/atras.service';
 import { ToastService } from '../shared/toast/toast.service';
+import { MarcaFaltaFacturar } from '../shared/marca-falta-facturar/marca-falta-facturar';
 import { Spinner } from '../shared/spinner/spinner';
 import { PesosPipe } from '../shared/pesos.pipe';
 import { TourStep } from '../shared/tour/tour';
@@ -43,7 +44,7 @@ const MINIMO_ENTRE_RECARGAS_MS = 60_000;
 
 @Component({
   selector: 'app-dashboard-hoy',
-  imports: [PesosPipe, DatePipe, FormsModule, CabeceraInterna, Spinner, ResumenCierre, CajaOperaciones, LucideArrowLeft, LucideChevronLeft, LucideChevronRight],
+  imports: [PesosPipe, DatePipe, FormsModule, CabeceraInterna, Spinner, ResumenCierre, CajaOperaciones, LucideArrowLeft, LucideChevronLeft, LucideChevronRight, MarcaFaltaFacturar],
   templateUrl: './hoy.html',
   styleUrls: ['../configuracion/configuracion-shared.css', './hoy.css'],
 })
@@ -70,6 +71,10 @@ export class DashboardHoy implements OnInit, OnDestroy {
   cargandoCajas = signal(false);
   errorCajas = signal(false);
   cajas = signal<CajaDelDia[]>([]);
+
+  faltaFacturarVisto(cajaId: number): void {
+    this.cajas.update(cs => cs.map(c => c.id === cajaId ? { ...c, faltaFacturarVisto: true } : c));
+  }
 
   /** Caja con el detalle desplegado debajo de su fila. */
   cajaExpandidaId = signal<number | null>(null);

@@ -184,6 +184,14 @@ public class CajaController {
         return ResponseEntity.ok(cajaService.deshabilitarCaja(id));
     }
 
+    @PutMapping("/{id}/falta-facturar-visto")
+    @Operation(summary = "Dar por visto lo que falta facturar (ADMIN)",
+            description = "visto=true apaga la marca mientras el monto no cambie; false la vuelve a mostrar.")
+    public ResponseEntity<Void> faltaFacturarVisto(@PathVariable Long id, @RequestParam boolean visto) {
+        cajaService.marcarFaltaFacturarVisto(id, visto);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}/ajustes/{ajusteId}")
     @Operation(summary = "Deshacer un ajuste de repartición por forma de pago (ADMIN)", description = "Borra el ajuste y vuelve a recalcular el cierre sin él.")
     public ResponseEntity<CajaResponseDTO> eliminarAjuste(@PathVariable Long id, @PathVariable Long ajusteId) {

@@ -113,6 +113,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/interno/caja/*/ingresos-entradas").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/interno/caja/*/correccion").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/interno/caja/*/deshabilitar").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/interno/caja/*/falta-facturar-visto").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/interno/caja/*/ajustes/*").hasRole("ADMIN")
                 // Vender sin la apertura formal de caja: sólo para cuando el propio ADMIN vende.
                 .requestMatchers(HttpMethod.POST, "/api/interno/caja/abrir-sin-control").hasRole("ADMIN")

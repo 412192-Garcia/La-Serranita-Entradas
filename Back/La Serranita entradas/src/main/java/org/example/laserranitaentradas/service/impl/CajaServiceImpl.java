@@ -719,7 +719,8 @@ public class CajaServiceImpl implements CajaService {
                         caja.getDiferencia(),
                         difPosnet.getOrDefault(caja.getId(), BigDecimal.ZERO),
                         caja.getControlOmitido(),
-                        faltaFacturar.getOrDefault(caja.getId(), BigDecimal.ZERO)
+                        faltaFacturar.getOrDefault(caja.getId(), BigDecimal.ZERO),
+                        faltaFacturarVisto(caja, faltaFacturar.get(caja.getId()))
                 ))
                 .toList();
 
@@ -800,6 +801,7 @@ public class CajaServiceImpl implements CajaService {
                             .diferencia(neto)
                             .controlOmitido(caja.getControlOmitido())
                             .faltaFacturar(abierta ? null : faltaFacturar.getOrDefault(caja.getId(), BigDecimal.ZERO))
+                            .faltaFacturarVisto(faltaFacturarVisto(caja, faltaFacturar.get(caja.getId())))
                             .build();
                 })
                 .toList();
@@ -1000,6 +1002,24 @@ public class CajaServiceImpl implements CajaService {
         }
         falta.values().removeIf(v -> v.signum() <= 0);
         return falta;
+    }
+
+    private static boolean faltaFacturarVisto(Caja caja, BigDecimal falta) {
+        return falta != null && caja.getFaltaFacturarVisto() != null
+                && caja.getFaltaFacturarVisto().compareTo(falta) == 0;
+    }
+
+    @Transactional
+    @Override
+    public void marcarFaltaFacturarVisto(Long cajaId, boolean visto) {
+        Caja caja = cajaRepository.findById(cajaId)
+                .orElseThrow(() -> new IllegalArgumentException("Caja no encontrada para id: " + cajaId));
+        if (caja.getFechaCierre() == null) {
+            throw new IllegalStateException("La caja todavía está abierta");
+        }
+        BigDecimal falta = visto ? faltaFacturarPorCaja(List.of(caja)).get(cajaId) : null;
+        caja.setFaltaFacturarVisto(falta);
+        cajaRepository.save(caja);
     }
 
     /** Filas [idCaja, valor] de un GROUP BY a Map; el valor puede venir Long o BigDecimal. */

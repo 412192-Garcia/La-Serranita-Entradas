@@ -16,6 +16,7 @@ import { TourStep } from '../shared/tour/tour';
 import { crearOrdenable } from '../shared/ordenable';
 import { ColumnaOrdenable } from '../shared/columna-ordenable/columna-ordenable';
 import { LucideArrowLeft } from '@lucide/angular';
+import { MarcaFaltaFacturar } from '../shared/marca-falta-facturar/marca-falta-facturar';
 import { cerrarConAtrasEnCelular } from '../shared/modal/atras.service';
 
 /** Sólo las columnas que la tabla deja ordenar. "totalRetiros" y "Dif. posnet" quedan afuera
@@ -28,7 +29,7 @@ const CAJAS_CERRADAS_POR_PAGINA = 20;
 import { FacturaService } from '../services/factura.service';
 @Component({
   selector: 'app-configuracion-cajas',
-  imports: [DialogoConfirmacion, FormsModule, PesosPipe, DatePipe, CabeceraInterna, Spinner, CierreCajaModal, CobrosPointSinVenta, ResumenCierre, Modal, CajaOperaciones, ColumnaOrdenable, LucideArrowLeft],
+  imports: [DialogoConfirmacion, FormsModule, PesosPipe, DatePipe, CabeceraInterna, Spinner, CierreCajaModal, CobrosPointSinVenta, ResumenCierre, Modal, CajaOperaciones, ColumnaOrdenable, LucideArrowLeft, MarcaFaltaFacturar],
   templateUrl: './cajas.html',
   styleUrls: ['../configuracion/configuracion-shared.css', './cajas.css'],
 })
@@ -292,6 +293,10 @@ export class ConfiguracionCajas implements OnInit {
 
   // ---------- Cajas cerradas (paginado en el backend) ----------
   cajasCerradas = signal<CajaCerrada[]>([]);
+
+  faltaFacturarVisto(cajaId: number): void {
+    this.cajasCerradas.update(cs => cs.map(c => c.id === cajaId ? { ...c, faltaFacturarVisto: true } : c));
+  }
   cargandoCerradas = signal(false);
   errorCerradas = signal<string | null>(null);
   paginaCerradas = signal(0);
