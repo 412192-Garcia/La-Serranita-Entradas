@@ -6,6 +6,8 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+## 0.10.14 — 2026-12-03
+
 - Cajas y Hoy: la marca "Falta facturar" se puede tocar para darla por vista y se va. Si después cambia lo
   que falta facturar, vuelve a aparecer. Ahora va siempre debajo del nombre.
 
