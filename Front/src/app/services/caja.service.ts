@@ -69,6 +69,8 @@ export interface OperacionCaja {
   /** Sólo en ventas: true si se cobró en efectivo-dólares. Ese monto no se puede reubicar entre formas de pago. */
   pagoEnDolares?: boolean | null;
   formaPago: string | null;
+  /** Sólo ventas con pago mixto. */
+  formaPagoSecundaria?: string | null;
   detalle: string;
   /** Sólo en ventas: id de la Compra, para poder cancelarla o editarla. Null en retiros/ingresos. */
   compraId: number | null;
@@ -78,9 +80,15 @@ export interface OperacionCaja {
   anticipada?: boolean | null;
 }
 
+/** Pago mixto: "Efectivo + QR". */
+export function etiquetaFormaDeVenta(op: OperacionCaja): string {
+  const secundaria = op.formaPagoSecundaria;
+  return etiquetaFormaPago(op.formaPago) + (secundaria ? ' + ' + etiquetaFormaPago(secundaria) : '');
+}
+
 /** Nombre corto para mostrar en el detalle de caja: la forma de pago cruda del backend es un enum, no algo para mostrar tal cual. */
 export function etiquetaTipoOperacion(op: OperacionCaja): string {
-  if (op.tipo === 'VENTA') return etiquetaFormaPago(op.formaPago) + (op.anticipada ? ' (anticipada)' : '');
+  if (op.tipo === 'VENTA') return etiquetaFormaDeVenta(op) + (op.anticipada ? ' (anticipada)' : '');
   if (op.tipo === 'ANTICIPADA_VALIDADA') return 'Anticipada validada';
   if (op.tipo === 'INGRESO_ENTRADAS') return 'Ingreso entradas';
   if (op.tipo === 'RETIRO_ENTRADAS') return 'Retiro entradas';
@@ -237,6 +245,8 @@ export interface CajaDelDia {
   /** Efectivo + posnet: positivo sobró, negativo faltó. Null si sigue abierta o es sin control. */
   diferencia: number | null;
   controlOmitido: boolean | null;
+  /** Lo cobrado con tarjeta y QR que quedó sin facturar. 0 o null = nada. */
+  faltaFacturar: number | null;
 }
 
 export interface CajaAbierta {
@@ -298,6 +308,8 @@ export interface CajaCerrada {
   diferenciaPosnet: number;
   /** true = se abrió con "vender sin control de caja": diferencia $0 siempre, no es un cierre real. */
   controlOmitido: boolean | null;
+  /** Lo cobrado con tarjeta y QR que quedó sin facturar. 0 o null = nada. */
+  faltaFacturar: number | null;
 }
 
 /** Página de "Cajas cerradas": mismas propiedades que Pagina<T>. */

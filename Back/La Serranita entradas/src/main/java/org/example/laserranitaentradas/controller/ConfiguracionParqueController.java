@@ -54,7 +54,7 @@ public class ConfiguracionParqueController {
 
     @GetMapping("/factura-predeterminada")
     @Operation(summary = "Factura por defecto de cada forma de pago (ADMIN)",
-            description = "Qué arranca marcado en el POS al elegir efectivo, tarjeta o QR: IMPRIMIR o MAIL (mail vacío = no facturar). "
+            description = "Qué arranca marcado en el POS al elegir efectivo, tarjeta, QR o pago mixto: IMPRIMIR o MAIL (mail vacío = no facturar). "
                     + "El POS lo recibe en /api/interno/facturas/estado-servicio.")
     public FacturaPredeterminadaDTO obtenerFacturaPredeterminada() {
         return FacturaPredeterminadaDTO.de(configuracionParqueService.getHorarioGeneral());

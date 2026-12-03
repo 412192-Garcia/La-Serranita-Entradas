@@ -25,4 +25,6 @@ public class CajaDelDiaDTO {
     /** Efectivo + posnet: positivo sobró, negativo faltó. Null si sigue abierta o es sin control. */
     private BigDecimal diferencia;
     private Boolean controlOmitido;
+    /** Lo cobrado con tarjeta y QR que quedó sin facturar. 0 = nada. Null si sigue abierta. */
+    private BigDecimal faltaFacturar;
 }

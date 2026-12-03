@@ -23,6 +23,8 @@ public class OperacionCajaDTO {
     private List<SegmentoEntradaDTO> segmentosEntrada;
     /** Ventas: forma en que se cobró. Anticipadas validadas: forma con la que se pagó originalmente. */
     private FormaPago formaPago;
+    /** Sólo ventas con pago mixto. */
+    private FormaPago formaPagoSecundaria;
     /** Sólo ventas: true si se cobró en dólares. No se puede reasignar entre formas de pago. */
     private Boolean pagoEnDolares;
     /** Venta: "2x Pase General, 1x Cuadrito". Retiro: el motivo. Entradas: "+50 entradas — motivo". */

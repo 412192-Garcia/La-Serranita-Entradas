@@ -658,7 +658,8 @@ public class ReporteServiceImpl implements ReporteService {
                     caja.getMontoContado(),
                     diferencia,
                     diferenciaPosnet,
-                    caja.getControlOmitido()));
+                    caja.getControlOmitido(),
+                    null));
         }
 
         List<VentaArticuloVarioDTO> ventasArticulosVarios = new ArrayList<>(articulosPorId.values().stream()

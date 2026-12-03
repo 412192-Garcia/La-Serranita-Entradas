@@ -36,6 +36,7 @@ export class ConfiguracionCajas implements OnInit {
   private cajaService = inject(CajaService);
   private notificacionService = inject(NotificacionService);
   private facturaService = inject(FacturaService);
+  readonly facturacionHabilitada = this.facturaService.habilitada;
 
   /** El resumen de la caja cerrada que está desplegada (el tutorial lo usa para abrir "Corregir caja"). */
   private resumenCierre = viewChild(ResumenCierre);
@@ -187,7 +188,7 @@ export class ConfiguracionCajas implements OnInit {
     {
       selector: '[data-tour="tabla-cajas-cerradas"]',
       titulo: 'Cajas cerradas',
-      texto: 'Un turno por fila, el más reciente primero. En rojo lo que faltó y en verde lo que sobró.',
+      texto: 'Un turno por fila, el más reciente primero. En rojo lo que faltó y en verde lo que sobró. También avisa si faltó facturar.',
       antes: () => this.tutorialCerrarCierre(),
     },
     {

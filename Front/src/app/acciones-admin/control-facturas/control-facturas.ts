@@ -4,38 +4,49 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  LucideBanknote,
+  LucideChevronDown,
   LucideCircleAlert,
   LucideCircleCheck,
+  LucideCreditCard,
   LucideDownload,
   LucideFileText,
   LucideRefreshCw,
   LucideShieldCheck,
 } from '@lucide/angular';
-import { ControlFacturacion, TotalesFacturacion, esNotaDeCredito, nombreComprobante, numeroComprobante } from '../../models/factura';
+import { ControlFacturacion, Facturado, VentaSinFactura, TotalesFacturacion, esNotaDeCredito, nombreComprobante, numeroComprobante } from '../../models/factura';
 import { FacturaService } from '../../services/factura.service';
 import { PesosPipe } from '../../shared/pesos.pipe';
+import { AtrasService } from '../../shared/modal/atras.service';
 import { Spinner } from '../../shared/spinner/spinner';
+import { FichaCompraModal } from '../../reservas/ficha-compra-modal/ficha-compra-modal';
+import { FacturaCompraModal } from '../../shared/factura-compra-modal/factura-compra-modal';
+import { Reserva } from '../../services/boleteria.service';
+import { etiquetaFormaPago } from '../../models/forma-pago';
 import { aFechaISO } from '../../shared/fecha.util';
 
 const DIAS_AVISO_CERTIFICADO = 30;
+const VENTAS_POR_PAGINA = 10;
 
 /**
  * Acciones > Facturación > Control: lo que hay que mirar de la facturación sin entrar a la base.
  * - Estado: vencimiento del certificado de ARCA, control nocturno de numeración y facturas con
  *   problema (los tres prenden el aviso de la campanita).
  * - Facturas con problema: en ERROR (se reintentan desde acá) o trabadas en reintentos.
- * - Listado para el contador: totales del período y el CSV con todos los comprobantes.
+ * - Facturado: totales del período por origen y las ventas con tarjeta o QR que no tienen factura.
+ * - Comprobantes emitidos: totales del período y el CSV con todos los comprobantes.
  */
 @Component({
   selector: 'app-control-facturas',
-  imports: [FormsModule, DatePipe, PesosPipe, Spinner, LucideCircleAlert, LucideCircleCheck, LucideDownload,
-    LucideFileText, LucideRefreshCw, LucideShieldCheck],
+  imports: [FormsModule, DatePipe, PesosPipe, Spinner, LucideBanknote, LucideChevronDown, LucideCircleAlert, LucideCircleCheck, LucideCreditCard, LucideDownload,
+    FichaCompraModal, FacturaCompraModal, LucideFileText, LucideRefreshCw, LucideShieldCheck],
   templateUrl: './control-facturas.html',
   styleUrl: './control-facturas.css',
 })
 export class ControlFacturas implements OnInit {
   private facturaService = inject(FacturaService);
   private toast = inject(ToastService);
+  private atras = inject(AtrasService);
   private destroyRef = inject(DestroyRef);
 
   readonly numeroComprobante = numeroComprobante;
@@ -52,9 +63,33 @@ export class ControlFacturas implements OnInit {
   desde = signal(aFechaISO(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   hasta = signal(aFechaISO(new Date()));
   totales = signal<TotalesFacturacion[] | null>(null);
-  cargandoTotales = signal(false);
   descargando = signal(false);
   errorListado = signal<string | null>(null);
+
+  facturado = signal<Facturado | null>(null);
+  cargandoFacturado = signal(false);
+  errorFacturado = signal<string | null>(null);
+  mostrarVentas = signal(false);
+  pagina = signal(0);
+  fichaDe = signal<number | null>(null);
+  facturaDe = signal<Reserva | null>(null);
+
+  readonly origenes = computed(() => {
+    const f = this.facturado();
+    if (!f) return [];
+    return [
+      { nombre: 'Boletería', ...f.boleteria },
+      { nombre: 'Online', ...f.online },
+      { nombre: 'Manuales', ...f.manual },
+    ];
+  });
+  readonly totalFacturado = computed(() => this.origenes().reduce((suma, o) => suma + o.total, 0));
+  readonly montoSinFacturar = computed(() => (this.facturado()?.sinFacturar ?? []).reduce((suma, v) => suma + v.monto, 0));
+  readonly paginas = computed(() => Math.ceil((this.facturado()?.sinFacturar.length ?? 0) / VENTAS_POR_PAGINA));
+  readonly ventasPagina = computed(() => {
+    const desde = this.pagina() * VENTAS_POR_PAGINA;
+    return (this.facturado()?.sinFacturar ?? []).slice(desde, desde + VENTAS_POR_PAGINA);
+  });
 
   readonly hayEnError = computed(() => (this.control()?.problemas ?? []).some((p) => p.factura.estado === 'ERROR'));
 
@@ -66,6 +101,50 @@ export class ControlFacturas implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+    this.verPeriodo();
+  }
+
+  verPeriodo(): void {
+    this.pagina.set(0);
+    this.verFacturado();
+    this.verTotales();
+  }
+
+  private verFacturado(): void {
+    if (!this.periodoValido()) return;
+    const desde = this.desde();
+    const hasta = this.hasta();
+    this.cargandoFacturado.set(true);
+    this.errorFacturado.set(null);
+    this.facturaService.facturado(desde, hasta).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (f) => {
+        // Si ya se eligió otro período, esta respuesta no va.
+        if (desde !== this.desde() || hasta !== this.hasta()) return;
+        this.facturado.set(f);
+        // Al facturar la última de una página, esa página ya no existe.
+        this.pagina.set(Math.max(0, Math.min(this.pagina(), this.paginas() - 1)));
+        this.cargandoFacturado.set(false);
+      },
+      error: (err) => {
+        this.cargandoFacturado.set(false);
+        this.errorFacturado.set(this.mensaje(err, 'No se pudo consultar lo facturado.'));
+      },
+    });
+  }
+
+  formasDe(v: VentaSinFactura): string {
+    return etiquetaFormaPago(v.formaPago) + (v.formaPagoSecundaria ? ' + ' + etiquetaFormaPago(v.formaPagoSecundaria) : '');
+  }
+
+  pasarAFactura(reserva: Reserva): void {
+    this.fichaDe.set(null);
+    setTimeout(() => this.atras.cuandoTermineDeCerrar(() => this.facturaDe.set(reserva)));
+  }
+
+  /** Puede haberse facturado recién: se recalcula. */
+  cerrarFactura(): void {
+    this.facturaDe.set(null);
+    this.verFacturado();
     this.verTotales();
   }
 
@@ -155,15 +234,12 @@ export class ControlFacturas implements OnInit {
 
   verTotales(): void {
     if (!this.periodoValido()) return;
-    this.cargandoTotales.set(true);
     this.errorListado.set(null);
     this.facturaService.totales(this.desde(), this.hasta()).subscribe({
       next: (t) => {
         this.totales.set(t);
-        this.cargandoTotales.set(false);
       },
       error: (err) => {
-        this.cargandoTotales.set(false);
         this.errorListado.set(this.mensaje(err, 'No se pudieron calcular los totales.'));
       },
     });

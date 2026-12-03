@@ -68,6 +68,15 @@ public interface FacturaRepository extends JpaRepository<Factura, Long> {
     @Query("UPDATE Factura f SET f.email = :email, f.mailEnviadoEn = :momento WHERE f.id = :id")
     int marcarMailEnviadoA(@Param("id") Long id, @Param("email") String email, @Param("momento") LocalDateTime momento);
 
+    /** Filas [idCaja, tipoComprobante, estado, total] de las ventas de cada caja, en lote. */
+    @Query("SELECT f.compra.caja.id, f.tipoComprobante, f.estado, COALESCE(SUM(f.importeTotal), 0) FROM Factura f " +
+            "WHERE f.compra.caja.id IN :cajaIds GROUP BY f.compra.caja.id, f.tipoComprobante, f.estado")
+    List<Object[]> totalesPorCajas(@Param("cajaIds") List<Long> cajaIds);
+
+    /** Apertura de la primera caja que facturó algo. Null = todavía ninguna. */
+    @Query("SELECT MIN(f.compra.caja.fechaApertura) FROM Factura f")
+    LocalDateTime aperturaPrimeraCajaFacturada();
+
     /** Filas [tipoComprobante, estado, cantidad, total] de las ventas de una caja. */
     @Query("SELECT f.tipoComprobante, f.estado, COUNT(f), COALESCE(SUM(f.importeTotal), 0) FROM Factura f " +
             "WHERE f.compra.caja.id = :cajaId GROUP BY f.tipoComprobante, f.estado")

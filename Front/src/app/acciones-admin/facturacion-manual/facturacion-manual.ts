@@ -62,7 +62,7 @@ const MAX_REFRESCOS = 24;
  *
  * En lote (FacturacionLote): las ventas del día que quedaron sin facturar, una factura por venta.
  *
- * Control (ControlFacturas): certificado de ARCA, facturas trabadas y el listado para el contador.
+ * Control (ControlFacturas): certificado de ARCA, facturas trabadas y los comprobantes emitidos.
  *
  * Abajo, las últimas facturas manuales con sus acciones: PDF, mail, reimprimir y anular (nota de
  * crédito por el total).

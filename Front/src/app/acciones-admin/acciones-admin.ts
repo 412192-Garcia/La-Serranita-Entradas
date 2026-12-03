@@ -64,7 +64,13 @@ export class AccionesAdmin implements OnInit {
     {
       selector: '[data-tour="control-facturas"]',
       titulo: 'Control',
-      texto: 'Cuándo vence el certificado de ARCA y qué facturas no se pudieron emitir. Abajo, el listado del período para el contador.',
+      texto: 'Cuándo vence el certificado de ARCA y qué facturas no se pudieron emitir.',
+      antes: () => this.facturacion()?.modo.set('control'),
+    },
+    {
+      selector: '[data-tour="control-facturado"]',
+      titulo: 'Facturado',
+      texto: 'Lo facturado en el período y las ventas con tarjeta o QR que quedaron sin factura. Abajo, los comprobantes para el contador.',
       antes: () => this.facturacion()?.modo.set('control'),
     },
   ];

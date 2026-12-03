@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { LucideArrowLeft, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { ReporteService } from '../services/reporte.service';
+import { FacturaService } from '../services/factura.service';
 import { Caja, CajaService, CajaDelDia } from '../services/caja.service';
 import { ReporteResumen } from '../models/reporte';
 import { CabeceraInterna } from '../shared/cabecera-interna/cabecera-interna';
@@ -57,6 +58,8 @@ export class DashboardHoy implements OnInit, OnDestroy {
   resumen = signal<ReporteResumen | null>(null);
 
   private toast = inject(ToastService);
+  private facturaService = inject(FacturaService);
+  readonly facturacionHabilitada = this.facturaService.habilitada;
 
   hoy = signal(hoyISO());
   /** Null = hoy: si pasa la medianoche con la pantalla abierta, sigue al día nuevo. */
@@ -139,6 +142,7 @@ export class DashboardHoy implements OnInit, OnDestroy {
   };
 
   ngOnInit(): void {
+    this.facturaService.actualizarEstadoServicio();
     this.cargar();
     document.addEventListener('visibilitychange', this.alVolverALaApp);
   }

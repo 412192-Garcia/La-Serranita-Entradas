@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { ControlFacturacion, DesfaseNumeracion, Factura, FACTURA_PREDETERMINADA_INICIAL, FacturaManualItem, FacturaPredeterminada, FacturaManualPedido, FacturacionPos, PadronContribuyente, TotalesFacturacion, ImpresoraConectada, VentaFactura } from '../models/factura';
+import { ControlFacturacion, DesfaseNumeracion, Factura, Facturado, FACTURA_PREDETERMINADA_INICIAL, FacturaManualItem, FacturaPredeterminada, FacturaManualPedido, FacturacionPos, PadronContribuyente, TotalesFacturacion, ImpresoraConectada, VentaFactura } from '../models/factura';
 
 const CLAVE_HABILITADA = 'facturacion-habilitada';
 const CLAVE_BOLETERIA = 'facturacion-boleteria';
@@ -33,7 +33,7 @@ export class FacturaService {
         const enBoleteria = boleteria ?? habilitada;
         this.habilitada.set(habilitada);
         this.habilitadaBoleteria.set(enBoleteria);
-        if (predeterminada) this.predeterminada.set(predeterminada);
+        if (predeterminada) this.predeterminada.set({ ...FACTURA_PREDETERMINADA_INICIAL, ...predeterminada });
         try {
           localStorage.setItem(CLAVE_HABILITADA, String(habilitada));
           localStorage.setItem(CLAVE_BOLETERIA, String(enBoleteria));
@@ -164,6 +164,11 @@ export class FacturaService {
   /** Totales por punto de venta y tipo de comprobante (fechas "AAAA-MM-DD"). */
   totales(desde: string, hasta: string): Observable<TotalesFacturacion[]> {
     return this.http.get<TotalesFacturacion[]>(`${this.url}/totales?desde=${desde}&hasta=${hasta}`);
+  }
+
+  /** Lo facturado en el período y las ventas con tarjeta o QR sin factura (ADMIN). */
+  facturado(desde: string, hasta: string): Observable<Facturado> {
+    return this.http.get<Facturado>(`${this.url}/facturado?desde=${desde}&hasta=${hasta}`);
   }
 
   /** CSV de los comprobantes del período, para el contador. */

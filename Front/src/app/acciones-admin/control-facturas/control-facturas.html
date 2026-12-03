@@ -115,26 +115,96 @@
     }
   </div>
 
-  <!-- ============ LISTADO PARA EL CONTADOR ============ -->
-  <div class="tarjeta">
-    <h2>Listado para el contador</h2>
-    <p class="ayuda">
-      Facturas y notas de crédito del período. El CSV se abre con Excel.
-    </p>
-
+  <!-- ============ FACTURADO ============ -->
+  <div class="tarjeta" data-tour="control-facturado">
+    <h2>Facturado</h2>
     <div class="periodo">
-      <label>Desde <input type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" /></label>
-      <label>Hasta <input type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" /></label>
-      <button type="button" class="btn-secundario" [disabled]="!periodoValido() || cargandoTotales()" (click)="verTotales()">
-        {{ cargandoTotales() ? 'Calculando…' : 'Ver totales' }}
-      </button>
-      <button type="button" class="btn-primario btn-con-icono" [disabled]="!periodoValido() || descargando()" (click)="descargarCsv()">
-        <svg lucideDownload [strokeWidth]="2"></svg> {{ descargando() ? 'Generando…' : 'Descargar CSV' }}
-      </button>
+      <label>Desde <input type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event); verPeriodo()" /></label>
+      <label>Hasta <input type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event); verPeriodo()" /></label>
     </div>
     @if (!periodoValido()) {
       <p class="alerta">"Desde" tiene que ser anterior o igual a "Hasta".</p>
+    } @else if (errorFacturado(); as e) {
+      <p class="alerta">{{ e }}</p>
+    } @else if (facturado(); as f) {
+      <div class="indicadores" [class.recargando]="cargandoFacturado()">
+        <div class="indicador">
+          <span class="indicador-titulo"><svg lucideFileText [strokeWidth]="2"></svg> Facturado</span>
+          <strong>{{ totalFacturado() | pesos }}</strong>
+          @for (o of origenes(); track o.nombre) {
+            <span class="dato-origen">
+              <span>{{ o.nombre }} <span class="secundario">({{ o.cantidad }})</span></span>
+              <span>{{ o.total | pesos }}</span>
+            </span>
+          }
+          @if (f.cantidadNotasCredito > 0) {
+            <span class="secundario">
+              Ya restadas {{ f.cantidadNotasCredito }}
+              {{ f.cantidadNotasCredito === 1 ? 'nota' : 'notas' }} de crédito por {{ f.totalNotasCredito | pesos }}.
+            </span>
+          }
+        </div>
+        <div class="indicador" [class.indicador-mal]="f.sinFacturar.length > 0">
+          <span class="indicador-titulo"><svg lucideCreditCard [strokeWidth]="2"></svg> Cobrado con tarjeta y QR</span>
+          <strong>{{ f.cobradoPosnet | pesos }}</strong>
+          <span class="dato-origen"><span>Con factura</span><span>{{ f.cobradoPosnet - montoSinFacturar() | pesos }}</span></span>
+          <span class="dato-origen" [class.texto-error]="f.sinFacturar.length > 0">
+            <span>Sin factura @if (f.sinFacturar.length > 0) { ({{ f.sinFacturar.length }}) }</span>
+            <span>{{ montoSinFacturar() | pesos }}</span>
+          </span>
+        </div>
+        <div class="indicador">
+          <span class="indicador-titulo"><svg lucideBanknote [strokeWidth]="2"></svg> Cobrado en efectivo</span>
+          <strong>{{ f.cobradoEfectivo | pesos }}</strong>
+          <span class="dato-origen"><span>Con factura</span><span>{{ f.efectivoFacturado | pesos }}</span></span>
+          <span class="dato-origen"><span>Sin factura</span><span>{{ f.cobradoEfectivo - f.efectivoFacturado | pesos }}</span></span>
+        </div>
+      </div>
+
+      @if (f.sinFacturar.length > 0) {
+        <button type="button" class="btn-ver-ventas" [attr.aria-expanded]="mostrarVentas()" (click)="mostrarVentas.set(!mostrarVentas())">
+          <span>Ventas con tarjeta o QR sin facturar ({{ f.sinFacturar.length }})</span>
+          <svg lucideChevronDown [class.girado]="mostrarVentas()" [strokeWidth]="2" aria-hidden="true"></svg>
+        </button>
+        @if (mostrarVentas()) {
+          <div class="lista-ventas">
+            @for (v of ventasPagina(); track v.compraId) {
+              <div class="fila-venta">
+                <span class="fv-codigo">#{{ v.codigo }}</span>
+                <span class="fv-fecha">{{ v.fecha | date: 'dd/MM HH:mm' }}</span>
+                <span class="fv-boletero">{{ v.boletero }}</span>
+                <span class="fv-forma">
+                  {{ formasDe(v) }}@if (v.monto !== v.total) { (total {{ v.total | pesos }})}
+                </span>
+                <span class="fv-monto">{{ v.monto | pesos }}</span>
+                <button type="button" class="btn-accion" (click)="fichaDe.set(v.compraId)">Ver detalle</button>
+              </div>
+            }
+          </div>
+          @if (paginas() > 1) {
+            <div class="paginador">
+              <button type="button" class="btn-secundario" [disabled]="pagina() === 0" (click)="pagina.set(pagina() - 1)">Anterior</button>
+              <span class="secundario">Página {{ pagina() + 1 }} de {{ paginas() }}</span>
+              <button type="button" class="btn-secundario" [disabled]="pagina() + 1 >= paginas()" (click)="pagina.set(pagina() + 1)">Siguiente</button>
+            </div>
+          }
+        }
+      }
+    } @else {
+      <app-spinner />
     }
+  </div>
+
+  <!-- ============ COMPROBANTES EMITIDOS ============ -->
+  <div class="tarjeta">
+    <h2>Comprobantes emitidos</h2>
+    <p class="ayuda">
+      Facturas y notas de crédito del período elegido arriba, para pasarle al contador. El CSV se abre con Excel.
+    </p>
+
+    <button type="button" class="btn-primario btn-con-icono btn-csv" [disabled]="!periodoValido() || descargando()" (click)="descargarCsv()">
+      <svg lucideDownload [strokeWidth]="2"></svg> {{ descargando() ? 'Generando…' : 'Descargar CSV' }}
+    </button>
     @if (errorListado(); as e) {
       <p class="alerta">{{ e }}</p>
     }
@@ -167,3 +237,11 @@
     }
   </div>
 </div>
+
+@if (fichaDe(); as id) {
+  <app-ficha-compra-modal [compraId]="id" [conFactura]="true" (cerrar)="fichaDe.set(null)" (verFactura)="pasarAFactura($event)" />
+}
+
+@if (facturaDe(); as reserva) {
+  <app-factura-compra-modal [reserva]="reserva" (cerrar)="cerrarFactura()" />
+}
