@@ -6,6 +6,8 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+## 0.10.13 — 2026-12-02
+
 - Acciones, Facturación, Control: se ve lo facturado en el período (boletería, online y manuales), lo cobrado
   con tarjeta y QR y en efectivo, y qué ventas con tarjeta o QR quedaron sin factura, para facturarlas desde ahí. "Listado para
   el contador" pasa a llamarse "Comprobantes emitidos".
