@@ -27,4 +27,6 @@ public class CajaDelDiaDTO {
     private Boolean controlOmitido;
     /** Lo cobrado con tarjeta y QR que quedó sin facturar. 0 = nada. Null si sigue abierta. */
     private BigDecimal faltaFacturar;
+    /** true = el admin ya lo vio y no quiere que siga en rojo. */
+    private Boolean faltaFacturarVisto;
 }

@@ -247,6 +247,8 @@ export interface CajaDelDia {
   controlOmitido: boolean | null;
   /** Lo cobrado con tarjeta y QR que quedó sin facturar. 0 o null = nada. */
   faltaFacturar: number | null;
+  /** true = el admin ya lo vio: no se marca. */
+  faltaFacturarVisto: boolean | null;
 }
 
 export interface CajaAbierta {
@@ -310,6 +312,8 @@ export interface CajaCerrada {
   controlOmitido: boolean | null;
   /** Lo cobrado con tarjeta y QR que quedó sin facturar. 0 o null = nada. */
   faltaFacturar: number | null;
+  /** true = el admin ya lo vio: no se marca. */
+  faltaFacturarVisto: boolean | null;
 }
 
 /** Página de "Cajas cerradas": mismas propiedades que Pagina<T>. */
@@ -456,6 +460,11 @@ export class CajaService {
 
   /** Deshabilita una caja cerrada: desaparece de listados y reportes, y sus ventas dejan de contar.
    * Irreversible desde la app. ADMIN-only. Devuelve la caja con habilitada=false. */
+  /** Da por visto lo que falta facturar (o lo vuelve a marcar en rojo). */
+  marcarFaltaFacturarVisto(cajaId: number, visto: boolean): Observable<void> {
+    return this.http.put<void>(`${this.cajaUrl}/${cajaId}/falta-facturar-visto`, null, { params: { visto } });
+  }
+
   deshabilitarCaja(cajaId: number): Observable<Caja> {
     return this.http.post<Caja>(`${this.cajaUrl}/${cajaId}/deshabilitar`, {});
   }

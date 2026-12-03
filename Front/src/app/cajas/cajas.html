@@ -123,7 +123,7 @@
             <div class="fila-simple fila-simple-cajas fila-clickable fila-compacta" [class.fila-expandida]="filaExpandidaId() === c.id" (click)="toggleDetalle(c.id)">
               <span class="fc-titulo">
                 {{ c.usuarioNombre }}
-                @if (facturacionHabilitada() && (c.faltaFacturar ?? 0) > 0) { <span class="badge badge-falta-facturar" title="Cobrado con tarjeta o QR y sin facturar">Falta facturar {{ c.faltaFacturar | pesos }}</span> }
+                @if (facturacionHabilitada() && (c.faltaFacturar ?? 0) > 0 && !c.faltaFacturarVisto) { <app-marca-falta-facturar [cajaId]="c.id" [monto]="c.faltaFacturar!" (vista)="faltaFacturarVisto(c.id)" /> }
               </span>
               <span class="fc-dato" data-label="Día">{{ c.fechaApertura | date: 'dd/MM/yyyy' }}</span>
               <span class="fc-oculto" data-label="Retiros">{{ c.totalRetiros | pesos }}</span>

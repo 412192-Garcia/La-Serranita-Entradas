@@ -95,4 +95,8 @@ public class Caja extends BaseEntity {
     /** true = abierta sin control: sin conteos y se cierra sola a fin de día. */
     @Column(name = "control_omitido")
     private Boolean controlOmitido;
+
+    /** Monto sin facturar que el admin dio por visto. Si cambia, la marca vuelve a aparecer. */
+    @Column(name = "falta_facturar_visto")
+    private BigDecimal faltaFacturarVisto;
 }

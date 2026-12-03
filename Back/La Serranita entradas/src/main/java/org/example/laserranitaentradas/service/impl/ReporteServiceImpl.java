@@ -659,6 +659,7 @@ public class ReporteServiceImpl implements ReporteService {
                     diferencia,
                     diferenciaPosnet,
                     caja.getControlOmitido(),
+                    null,
                     null));
         }
 

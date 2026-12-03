@@ -47,7 +47,7 @@ class PagoMixtoCajaIntegracionTest {
     private Compra venta(Caja en, String total, FormaPago forma, FormaPago secundaria, String parteSecundaria) {
         return compraRepository.save(Compra.builder().codigoReserva("MIX-" + codigo++).caja(en)
                 .estado(EstadoCompra.VENDIDO_EN_PUERTA).fechaValidacion(en.getFechaApertura().plusHours(1)).formaPago(forma).montoTotal(new BigDecimal(total))
-                .formaPagoSecundaria(secundaria)
+                .formaPagoSecundaria(secundaria).detalles(new java.util.ArrayList<>())
                 .montoFormaPagoSecundaria(parteSecundaria == null ? null : new BigDecimal(parteSecundaria)).build());
     }
 
@@ -126,6 +126,28 @@ class PagoMixtoCajaIntegracionTest {
                 .containsExactlyInAnyOrder(mixta.getId(), anulada.getId());
         assertThat(f.sinFacturar()).filteredOn(v -> v.compraId().equals(mixta.getId())).singleElement()
                 .satisfies(v -> assertThat(v.monto()).isEqualByComparingTo("51000"));
+    }
+
+    private Boolean vistoEnHoy() {
+        return cajaService.getCajasDelDia(caja.getFechaApertura().toLocalDate()).stream()
+                .filter(c -> c.getId().equals(caja.getId())).findFirst().orElseThrow().getFaltaFacturarVisto();
+    }
+
+    @Test
+    void faltaFacturarVisto_seApagaHastaQueCambieElMonto() {
+        factura(venta(caja, "10000", FormaPago.TARJETA, null, null), 6, EstadoFactura.EMITIDA);
+        venta(caja, "30000", FormaPago.TARJETA, null, null);
+        assertThat(vistoEnHoy()).isFalse();
+
+        cajaService.marcarFaltaFacturarVisto(caja.getId(), true);
+        assertThat(vistoEnHoy()).isTrue();
+
+        venta(caja, "5000", FormaPago.MERCADO_PAGO_QR, null, null);
+        assertThat(vistoEnHoy()).isFalse();
+
+        cajaService.marcarFaltaFacturarVisto(caja.getId(), true);
+        cajaService.marcarFaltaFacturarVisto(caja.getId(), false);
+        assertThat(vistoEnHoy()).isFalse();
     }
 
     @Test

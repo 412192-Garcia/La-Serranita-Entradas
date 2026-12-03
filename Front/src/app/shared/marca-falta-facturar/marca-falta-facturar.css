@@ -1,0 +1,42 @@
+/* Siempre en su propia línea bajo el nombre, sea cual sea el largo. */
+:host {
+  display: block;
+  margin-top: 4px;
+  font-weight: normal;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  position: relative;
+  background-color: var(--color-danger-light);
+  color: var(--color-danger-dark);
+}
+
+.marca:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+
+.marca-icono {
+  width: 12px;
+  height: 12px;
+}
+
+/* Zona táctil de 44px sin agrandar la marca. */
+@media (pointer: coarse) {
+  .marca::after {
+    content: '';
+    position: absolute;
+    inset: -12px -4px;
+  }
+}
