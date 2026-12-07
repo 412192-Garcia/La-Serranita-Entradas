@@ -6,6 +6,8 @@ número y el CI la usa como nota de la Release de GitHub.
 
 ## Sin publicar
 
+- Mails: si el servidor de correo falla por un momento, el mail se vuelve a intentar dos veces (a los 3 y a
+  los 10 segundos) antes de darlo por fallido. Una dirección que el servidor rechaza no se reintenta.
 - Cajas y Hoy: la marca "Falta facturar" se puede tocar para darla por vista y se va. Si después cambia lo
   que falta facturar, vuelve a aparecer. Ahora va siempre debajo del nombre.
 - Cajas cerradas: "Ver billetes" pasa a ser "Ver inicio y cierre de caja" y muestra también la caja inicial

@@ -55,6 +55,38 @@ class EmailServiceImplTest {
         org.mockito.Mockito.lenient().when(casillaFacturas.direccion()).thenReturn("facturas@laserranita.com");
         // Sin contexto de Spring no hay @Value: sin esto setFrom(null) tira NPE.
         ReflectionTestUtils.setField(service, "remitente", "no-reply@laserranita.com");
+        ReflectionTestUtils.setField(service, "esperasReintentoMs", new long[]{0, 0});
+    }
+
+    @Test
+    void servidorCortaLaConexion_reintentaYElMailSale() {
+        Compra compra = Compra.builder().id(42L).codigoReserva("260820-1").contactEmail("cliente@mail.com")
+                .montoTotal(BigDecimal.TEN).estado(EstadoCompra.APROBADO).fechaVisita(LocalDate.now()).build();
+        when(compraRepository.findById(42L)).thenReturn(Optional.of(compra));
+        when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
+        doThrow(new MailSendException("[EOF]")).doNothing().when(mailSender).send(any(MimeMessage.class));
+
+        service.enviarComprobanteCompra(42L);
+
+        verify(mailSender, org.mockito.Mockito.times(2)).send(any(MimeMessage.class));
+        verifyNoInteractions(rechazoService);
+    }
+
+    @Test
+    void direccionRechazadaConUn5xx_noReintenta() throws Exception {
+        Compra compra = Compra.builder().id(42L).codigoReserva("260820-1").contactEmail("cliente@mail.com")
+                .montoTotal(BigDecimal.TEN).estado(EstadoCompra.APROBADO).fechaVisita(LocalDate.now()).build();
+        when(compraRepository.findById(42L)).thenReturn(Optional.of(compra));
+        MimeMessage mensaje = new MimeMessage((Session) null);
+        when(mailSender.createMimeMessage()).thenReturn(mensaje);
+        var rechazo = new org.eclipse.angus.mail.smtp.SMTPAddressFailedException(
+                new jakarta.mail.internet.InternetAddress("cliente@mail.com"), "RCPT TO", 550, "user unknown");
+        doThrow(new MailSendException(Map.of(mensaje, rechazo))).when(mailSender).send(any(MimeMessage.class));
+
+        service.enviarComprobanteCompra(42L);
+
+        verify(mailSender, org.mockito.Mockito.times(1)).send(any(MimeMessage.class));
+        verify(rechazoService).registrar(eq("COMPROBANTE_EMAIL"), any(), any(), isNull());
     }
 
     @Test
