@@ -11,6 +11,8 @@ número y el CI la usa como nota de la Release de GitHub.
 - Cajas cerradas: "Ver billetes" pasa a ser "Ver inicio y cierre de caja" y muestra también la caja inicial
   (que entra en el efectivo esperado pero no en el total vendido) con sus billetes. Los billetes de apertura se
   guardan desde ahora: en las cajas anteriores sólo se ve el total.
+- Reportes, Comparación, "Ingresos por hora" en Acumulado: la línea arranca en 0 y va de a 15 minutos (cada punto
+  es cuántos habían entrado a esa hora). "Por hora" sigue igual.
 
 ## 0.10.13 — 2026-12-02
 

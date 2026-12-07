@@ -89,9 +89,11 @@ export interface VentasPorHora {
   cantidadPasesBoleteria: number;
 }
 
-/** Gente que entró en esa hora (0-23), por hora de validación. */
+/** Gente que entró en cada tramo de 15 minutos, por hora de validación. */
 export interface IngresosPorHora {
   hora: number;
+  /** Inicio del tramo: 0, 15, 30 o 45. */
+  minuto: number;
   cantidadCompras: number;
   cantidadEntradas: number;
 }

@@ -212,8 +212,8 @@ public class ReporteServiceImpl implements ReporteService {
         Map<ClaveHora, Long> cantidadPasesAnticipadaPorHora = new HashMap<>();
         Map<ClaveHora, Long> cantidadComprasBoleteriaPorHora = new HashMap<>();
         Map<ClaveHora, Long> cantidadPasesBoleteriaPorHora = new HashMap<>();
-        long[] comprasIngresadasPorHora = new long[24];
-        long[] entradasIngresadasPorHora = new long[24];
+        long[] comprasIngresadasPorHora = new long[24 * TRAMOS_POR_HORA];
+        long[] entradasIngresadasPorHora = new long[24 * TRAMOS_POR_HORA];
 
         Map<TipoListadoCompra, Long> cantidadPorOrigen = new EnumMap<>(TipoListadoCompra.class);
         Map<TipoListadoCompra, BigDecimal> montoPorOrigen = new EnumMap<>(TipoListadoCompra.class);
@@ -484,9 +484,10 @@ public class ReporteServiceImpl implements ReporteService {
                 }
                 personasIngresadas += pasesIngresados;
                 if (pasesIngresados > 0) {
-                    int horaIngreso = compra.getFechaValidacion().getHour();
-                    comprasIngresadasPorHora[horaIngreso]++;
-                    entradasIngresadasPorHora[horaIngreso] += pasesIngresados;
+                    LocalDateTime momentoIngreso = compra.getFechaValidacion();
+                    int tramo = momentoIngreso.getHour() * TRAMOS_POR_HORA + momentoIngreso.getMinute() / MINUTOS_TRAMO_INGRESOS;
+                    comprasIngresadasPorHora[tramo]++;
+                    entradasIngresadasPorHora[tramo] += pasesIngresados;
                 }
             }
         }
@@ -597,8 +598,9 @@ public class ReporteServiceImpl implements ReporteService {
         }
 
         List<IngresosPorHoraDTO> ingresosPorHora = new ArrayList<>();
-        for (int hora = 0; hora < 24; hora++) {
-            ingresosPorHora.add(new IngresosPorHoraDTO(hora, comprasIngresadasPorHora[hora], entradasIngresadasPorHora[hora]));
+        for (int tramo = 0; tramo < comprasIngresadasPorHora.length; tramo++) {
+            ingresosPorHora.add(new IngresosPorHoraDTO(tramo / TRAMOS_POR_HORA, (tramo % TRAMOS_POR_HORA) * MINUTOS_TRAMO_INGRESOS,
+                    comprasIngresadasPorHora[tramo], entradasIngresadasPorHora[tramo]));
         }
 
         List<VentasPorOrigenDTO> ventasPorOrigen = new ArrayList<>();
@@ -729,6 +731,9 @@ public class ReporteServiceImpl implements ReporteService {
                         .toList(),
                 ingresosPorHora, comprasConEntradasBoleteria, comprasConEntradasAnticipada, montoComprasConEntradas);
     }
+
+    private static final int MINUTOS_TRAMO_INGRESOS = 15;
+    private static final int TRAMOS_POR_HORA = 60 / MINUTOS_TRAMO_INGRESOS;
 
     private static final String ANT_ONLINE = "ONLINE";
     private static final String ANT_AL_LLEGAR = "AL_LLEGAR";
