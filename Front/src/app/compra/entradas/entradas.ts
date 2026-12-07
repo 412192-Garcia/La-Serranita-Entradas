@@ -14,7 +14,7 @@ import { ThemeService } from '../../services/theme.service';
 import { PagoExitoso } from '../../resultado-pago/pago-exitoso/pago-exitoso';
 import {FormaPagoType, ResumenCompraData} from "../../models/compra";
 import { DiaAbierto } from '../../services/dia-apertura.service';
-import { LucideClock, LucideCloudRain, LucideTriangleAlert } from '@lucide/angular';
+import { LucideCircleQuestionMark, LucideClock, LucideCloudRain, LucideTriangleAlert } from '@lucide/angular';
 import { Modal } from '../../shared/modal/modal';
 import { AtrasService, EntradaAtras } from '../../shared/modal/atras.service';
 import { Observable, Subscription, concat, of, timer } from 'rxjs';
@@ -47,6 +47,7 @@ enum etapaCompra {
     LucideClock,
     LucideCloudRain,
     LucideTriangleAlert,
+    LucideCircleQuestionMark,
     Modal
   ],
   templateUrl: './entradas.html',
@@ -265,10 +266,19 @@ export class Entradas implements OnInit, OnDestroy, DoCheck {
    * el README, sección "Embeber el módulo /entradas en el sitio del parque".
    */
   private observadorAltura: ResizeObserver | null = null;
+  /** "¿Dudas?" bajo el calendario; se apaga en Sistema > Módulos. */
+  mostrarAyuda = true;
 
   ngOnInit(): void {
     this.aplicarConfigDesdeUrl();
     this.cargarHorarioGeneral();
+    this.compraService.opcionesPago().subscribe({
+      next: ({ ayuda }) => {
+        this.mostrarAyuda = ayuda ?? true;
+        this.cdr.markForCheck();
+      },
+      error: () => {},
+    });
 
     if (window.parent === window) return; // no está embebido, no hay a quién avisarle
 

@@ -13,6 +13,10 @@ número y el CI la usa como nota de la Release de GitHub.
   guardan desde ahora: en las cajas anteriores sólo se ve el total.
 - Reportes, Comparación, "Ingresos por hora" en Acumulado: la línea arranca en 0 y va de a 15 minutos (cada punto
   es cuántos habían entrado a esa hora). "Por hora" sigue igual.
+- Compra: nueva página de Ayuda y contacto (preguntas frecuentes, WhatsApp y mail), que se abre en otra
+  pestaña desde "¿Dudas?", abajo del calendario; "Volver a la compra" la cierra. Debajo del botón de pago, un
+  enlace a los Términos y Condiciones, que están en la página de política de privacidad del sitio del parque.
+  Los dos textos se pueden apagar en Sistema > Módulos > Opciones ("Ayuda en la compra" y "Términos en la compra").
 
 ## 0.10.13 — 2026-12-02
 

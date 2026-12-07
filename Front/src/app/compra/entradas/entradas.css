@@ -105,6 +105,12 @@ app-calendario {
 }
 
 /* Opcional: Si querés darle un mínimo mimo extra a la prioridad adentro de la caja */
+.link-info {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .item-info.de-prioridad .texto-info strong {
   color: #ffeaa7; /* Un tono amarillo pastel muy sutil solo al título de advertencia */
 }

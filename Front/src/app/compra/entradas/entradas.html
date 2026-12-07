@@ -54,6 +54,15 @@
           </p>
         </div>
 
+        @if (mostrarAyuda) {
+          <div class="item-info">
+            <svg lucideCircleQuestionMark class="icono-svg" [strokeWidth]="2.5"></svg>
+            <p class="texto-info">
+              <strong>¿Dudas?</strong> <a class="link-info" href="/ayuda" target="_blank" rel="noopener">Preguntas frecuentes y contacto</a>
+            </p>
+          </div>
+        }
+
       </div>
     }
   </div>

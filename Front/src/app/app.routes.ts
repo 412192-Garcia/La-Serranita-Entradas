@@ -12,6 +12,10 @@ export const routes: Routes = [
   { path: 'entradas', component: Entradas, pathMatch: 'full' },
   { path: 'pago-exitoso', component: PagoExitoso },
   { path: 'pago-fallido', component: PagoFallido },
+  {
+    path: 'ayuda',
+    loadComponent: () => import('./ayuda/ayuda').then((m) => m.Ayuda),
+  },
 
   // ---------- Módulo interno (boletería/gestión) ----------
   // Donde arranca la app instalada (ver start_url del manifest).

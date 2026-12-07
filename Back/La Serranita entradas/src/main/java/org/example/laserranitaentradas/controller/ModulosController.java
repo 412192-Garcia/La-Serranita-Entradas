@@ -69,7 +69,7 @@ public class ModulosController {
             case FACTURACION_BOLETERIA -> null;
             case FACTURACION_ONLINE -> facturaService.puntoVentaOnlineConfigurado() ? null
                     : "Falta el punto de venta de las compras online (AFIP_PUNTO_VENTA_ONLINE).";
-            case RESERVA_EFECTIVO, ICONO_VOUCHER -> null;
+            case RESERVA_EFECTIVO, ICONO_VOUCHER, AYUDA_COMPRA, TERMINOS_COMPRA -> null;
             case MAILS_ALERTA -> !alertasMail.isBlank() ? null : "Falta la dirección de mail en el servidor (ALERTAS_MAIL).";
             case POINT -> pointClient.estaConfigurado() ? null : "Falta el access token de Mercado Pago en el servidor.";
         };
