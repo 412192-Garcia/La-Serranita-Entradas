@@ -28,7 +28,12 @@ public interface CajaService {
     /** Como getAbiertaOrThrow pero sin lanzar: un admin puede cobrar en Control de Accesos sin caja. */
     java.util.Optional<Caja> getAbierta(Long usuarioId);
 
-    CajaResponseDTO abrir(Long usuarioId, BigDecimal montoInicial, Integer entradasFisicasInicial);
+    CajaResponseDTO abrir(Long usuarioId, BigDecimal montoInicial, Integer entradasFisicasInicial,
+                          List<ConteoDenominacionDTO> conteoApertura, BigDecimal cambioApertura);
+
+    default CajaResponseDTO abrir(Long usuarioId, BigDecimal montoInicial, Integer entradasFisicasInicial) {
+        return abrir(usuarioId, montoInicial, entradasFisicasInicial, null, null);
+    }
 
     /** Abre una caja sin conteo inicial (controlOmitido). Se cierra sola a fin de día. */
     CajaResponseDTO abrirSinControl(Long usuarioId);

@@ -53,7 +53,8 @@ public class CajaController {
     public ResponseEntity<CajaResponseDTO> abrir(@RequestBody AbrirCajaRequestDTO request,
                                                   @AuthenticationPrincipal UsuarioAutenticado operador) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(cajaService.abrir(operador.id(), request.getMontoInicial(), request.getEntradasFisicasInicial()));
+                .body(cajaService.abrir(operador.id(), request.getMontoInicial(), request.getEntradasFisicasInicial(),
+                        request.getConteoEfectivo(), request.getCambioApertura()));
     }
 
     @PostMapping("/abrir-sin-control")

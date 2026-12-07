@@ -8,6 +8,9 @@ número y el CI la usa como nota de la Release de GitHub.
 
 - Cajas y Hoy: la marca "Falta facturar" se puede tocar para darla por vista y se va. Si después cambia lo
   que falta facturar, vuelve a aparecer. Ahora va siempre debajo del nombre.
+- Cajas cerradas: "Ver billetes" pasa a ser "Ver inicio y cierre de caja" y muestra también la caja inicial
+  (que entra en el efectivo esperado pero no en el total vendido) con sus billetes. Los billetes de apertura se
+  guardan desde ahora: en las cajas anteriores sólo se ve el total.
 
 ## 0.10.13 — 2026-12-02
 

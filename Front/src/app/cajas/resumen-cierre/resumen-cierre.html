@@ -116,12 +116,25 @@
 </div>
 }
 
-@if (caja().conteoEfectivo.length > 0) {
+@if (caja().conteoEfectivo.length > 0 || caja().montoInicial > 0) {
   <button type="button" class="btn-desglose-detalle" (click)="mostrarBilletes.set(!mostrarBilletes())">
-    {{ mostrarBilletes() ? 'Ocultar billetes' : 'Ver billetes' }}
+    {{ mostrarBilletes() ? 'Ocultar inicio y cierre de caja' : 'Ver inicio y cierre de caja' }}
   </button>
   @if (mostrarBilletes()) {
     <ul class="lista-desglose-detalle">
+      <!-- El fondo inicial va dentro del efectivo esperado pero no en el total vendido. -->
+      <li class="titulo-billetes"><span>Caja inicial</span><span>{{ caja().montoInicial | pesos }}</span></li>
+      @for (c of caja().conteoApertura ?? []; track c.denominacion) {
+        @if (c.cantidad > 0) {
+          <li><span>{{ c.cantidad }} × {{ c.denominacion | pesos }}</span><span>{{ c.cantidad * c.denominacion | pesos }}</span></li>
+        }
+      }
+      @if ((caja().cambioApertura ?? 0) > 0) {
+        <li><span>Cambio</span><span>{{ caja().cambioApertura | pesos }}</span></li>
+      }
+      @if (caja().conteoEfectivo.length > 0) {
+        <li class="titulo-billetes titulo-billetes-cierre"><span>Al cerrar</span><span>{{ caja().montoContado | pesos }}</span></li>
+      }
       @for (c of caja().conteoEfectivo; track c.denominacion) {
         @if (c.cantidad > 0) {
           <li><span>{{ c.cantidad }} × {{ c.denominacion | pesos }}</span><span>{{ c.cantidad * c.denominacion | pesos }}</span></li>
