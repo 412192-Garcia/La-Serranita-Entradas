@@ -27,6 +27,9 @@ public class CajaResponseDTO {
 
     /** Detalle del conteo de billetes cargado al cerrar. Vacío mientras la caja sigue abierta. */
     private List<ConteoDenominacionDTO> conteoEfectivo;
+    /** Billetes con los que arrancó la caja. Vacío en cajas viejas. */
+    private List<ConteoDenominacionDTO> conteoApertura;
+    private BigDecimal cambioApertura;
 
     /** Esperado (según lo vendido con TARJETA/QR en esta caja) — null mientras sigue ABIERTA. */
     private BigDecimal totalVentasTarjeta;

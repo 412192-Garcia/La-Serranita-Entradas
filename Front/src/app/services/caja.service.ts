@@ -118,6 +118,9 @@ export interface Caja {
   retiros: RetiroCaja[];
 
   conteoEfectivo: ConteoDenominacion[];
+  /** Billetes con los que arrancó la caja. Vacío en cajas viejas. */
+  conteoApertura?: ConteoDenominacion[];
+  cambioApertura?: number | null;
 
   totalVentasTarjeta: number | null;
   totalVentasQr: number | null;
@@ -331,8 +334,13 @@ export class CajaService {
     return this.http.get<Caja | null>(`${this.cajaUrl}/actual`);
   }
 
-  abrir(montoInicial: number, entradasFisicasInicial: number): Observable<Caja> {
-    return this.http.post<Caja>(`${this.cajaUrl}/abrir`, { montoInicial, entradasFisicasInicial });
+  abrir(
+    montoInicial: number,
+    entradasFisicasInicial: number,
+    conteoEfectivo: ConteoDenominacion[] = [],
+    cambioApertura: number | null = null
+  ): Observable<Caja> {
+    return this.http.post<Caja>(`${this.cajaUrl}/abrir`, { montoInicial, entradasFisicasInicial, conteoEfectivo, cambioApertura });
   }
 
   /** Abre una caja sin pedir el conteo inicial: sólo para cuando el propio ADMIN va a vender

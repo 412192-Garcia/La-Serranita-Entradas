@@ -127,6 +127,34 @@ class CajaServiceImplTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    private static ConteoDenominacionDTO billetes(int denominacion, int cantidad) {
+        ConteoDenominacionDTO c = new ConteoDenominacionDTO();
+        c.setDenominacion(denominacion);
+        c.setCantidad(cantidad);
+        return c;
+    }
+
+    @Test
+    void abrir_conBilletes_losGuardaYLosDevuelve() {
+        when(cajaRepository.findAllByUsuarioIdAndFechaCierreIsNull(USUARIO_ID)).thenReturn(List.of());
+        when(usuarioService.obtenerUsuarioPorId(USUARIO_ID)).thenReturn(Optional.of(new Usuario()));
+        when(cajaRepository.save(any(Caja.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CajaResponseDTO dto = service.abrir(USUARIO_ID, new BigDecimal("4300"), 50,
+                List.of(billetes(1000, 4), billetes(200, 0)), new BigDecimal("300"));
+
+        assertThat(dto.getConteoApertura()).hasSize(1);
+        assertThat(dto.getConteoApertura().get(0).getCantidad()).isEqualTo(4);
+        assertThat(dto.getCambioApertura()).isEqualByComparingTo("300");
+    }
+
+    @Test
+    void abrir_conBilletesQueNoSumanElMonto_rechaza() {
+        assertThatThrownBy(() -> service.abrir(USUARIO_ID, new BigDecimal("5000"), 50,
+                List.of(billetes(1000, 4)), null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test
     void abrir_sinEntradasFisicasIniciales_rechaza() {
         assertThatThrownBy(() -> service.abrir(USUARIO_ID, new BigDecimal("5000"), null))

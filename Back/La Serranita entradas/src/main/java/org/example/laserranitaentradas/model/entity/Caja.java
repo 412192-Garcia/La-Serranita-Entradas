@@ -75,6 +75,16 @@ public class Caja extends BaseEntity {
     @Builder.Default
     private List<ConteoDenominacion> conteoEfectivo = new ArrayList<>();
 
+    /** Billetes con los que arrancó la caja. Vacío en cajas viejas o sin control. */
+    @ElementCollection
+    @CollectionTable(name = "caja_conteo_apertura", joinColumns = @JoinColumn(name = "id_caja"))
+    @Builder.Default
+    private List<ConteoDenominacion> conteoApertura = new ArrayList<>();
+
+    /** Billetes chicos de la apertura cargados de una vez; incluidos en montoInicial. */
+    @Column(name = "cambio_apertura")
+    private BigDecimal cambioApertura;
+
     /** Dólares contados al cerrar. Null si no hubo ventas en dólares. */
     @Column(name = "dolares_contado")
     private BigDecimal dolaresContado;

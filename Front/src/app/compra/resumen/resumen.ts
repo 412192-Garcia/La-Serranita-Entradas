@@ -41,11 +41,14 @@ export class Resumen {
   codigoInput: string = '';
   /** "Efectivo en Boletería": se puede apagar desde Sistema > Módulos. Mientras no se sabe, se muestra. */
   reservaEfectivo = true;
+  /** Enlace a Términos y Condiciones; se apaga en Sistema > Módulos. */
+  mostrarTerminos = true;
 
   constructor(private cdr: ChangeDetectorRef, compraService: CompraService) {
     compraService.opcionesPago().subscribe({
-      next: ({ reservaEfectivo }) => {
+      next: ({ reservaEfectivo, terminos }) => {
         this.reservaEfectivo = reservaEfectivo;
+        this.mostrarTerminos = terminos ?? true;
         // Estaba elegida y se apagó: vuelve a Mercado Pago (el backend la rechazaría igual).
         if (!reservaEfectivo && this.datosCompra?.formaPago === 'EFECTIVO_BOLETERIA') this.onCambiarFormaPago('MERCADO_PAGO');
         this.cdr.markForCheck();

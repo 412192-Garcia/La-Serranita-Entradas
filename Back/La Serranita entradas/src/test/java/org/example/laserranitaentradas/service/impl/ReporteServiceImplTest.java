@@ -539,13 +539,17 @@ class ReporteServiceImplTest {
 
         ReporteResumenDTO resumen = service.generarResumen(DIA, DIA, false);
 
-        assertThat(resumen.getIngresosPorHora()).hasSize(24);
-        assertThat(resumen.getIngresosPorHora().get(11)).extracting(i -> i.getCantidadCompras(), i -> i.getCantidadEntradas())
+        // Tramos de 15 minutos: índice = hora * 4 + minuto / 15.
+        assertThat(resumen.getIngresosPorHora()).hasSize(96);
+        assertThat(resumen.getIngresosPorHora().get(11 * 4 + 2)).extracting(i -> i.getHora(), i -> i.getMinuto(),
+                        i -> i.getCantidadCompras(), i -> i.getCantidadEntradas())
+                .containsExactly(11, 30, 1L, 2L);
+        assertThat(resumen.getIngresosPorHora().get(15 * 4)).extracting(i -> i.getCantidadCompras(), i -> i.getCantidadEntradas())
                 .containsExactly(1L, 2L);
-        assertThat(resumen.getIngresosPorHora().get(15)).extracting(i -> i.getCantidadCompras(), i -> i.getCantidadEntradas())
-                .containsExactly(2L, 3L);
-        assertThat(resumen.getIngresosPorHora().get(16).getCantidadCompras()).isZero();
-        assertThat(resumen.getIngresosPorHora().get(20).getCantidadEntradas()).isZero();
+        assertThat(resumen.getIngresosPorHora().get(15 * 4 + 2)).extracting(i -> i.getCantidadCompras(), i -> i.getCantidadEntradas())
+                .containsExactly(1L, 1L);
+        assertThat(resumen.getIngresosPorHora().get(16 * 4).getCantidadCompras()).isZero();
+        assertThat(resumen.getIngresosPorHora().get(20 * 4).getCantidadEntradas()).isZero();
         assertThat(resumen.getIngresosPorHora().stream().mapToLong(i -> i.getCantidadEntradas()).sum())
                 .isEqualTo(resumen.getPersonasIngresadas());
     }

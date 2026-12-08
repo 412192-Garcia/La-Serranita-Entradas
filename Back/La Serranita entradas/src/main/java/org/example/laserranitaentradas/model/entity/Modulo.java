@@ -28,6 +28,12 @@ public enum Modulo {
             false, null),
     MAILS_ALERTA("Mails de alerta",
             "Avisa por mail cuando algo se pone en rojo en Sistema > Estado o se reinicia el servidor.",
+            true, null),
+    AYUDA_COMPRA("Ayuda en la compra",
+            "En la compra online, abajo del calendario, aparece \"¿Dudas?\" con el enlace a preguntas frecuentes y contacto.",
+            true, null),
+    TERMINOS_COMPRA("Términos en la compra",
+            "En la compra online, debajo del botón de pago, aparece el enlace a los Términos y Condiciones.",
             true, null);
 
     private final String nombre;
@@ -49,7 +55,7 @@ public enum Modulo {
 
     /** Ajuste chico: va en la pestaña Opciones y no en Módulos. */
     public boolean isOpcion() {
-        return this == ICONO_VOUCHER || this == MAILS_ALERTA;
+        return this == ICONO_VOUCHER || this == MAILS_ALERTA || this == AYUDA_COMPRA || this == TERMINOS_COMPRA;
     }
 
     public Modulo getPadre() {

@@ -92,6 +92,26 @@ describe('ResumenCierre — matriz con descuentos', () => {
     }).compileComponents();
   });
 
+  it('"Ver inicio y cierre de caja" muestra la caja inicial y los billetes', () => {
+    const fixture = TestBed.createComponent(ResumenCierre);
+    fixture.componentRef.setInput('caja', {
+      ...cajaCon([]),
+      conteoApertura: [{ denominacion: 2000, cantidad: 2 }], cambioApertura: 1000,
+    });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const boton = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('inicio y cierre'))!;
+    boton.click();
+    fixture.detectChanges();
+    const items = Array.from(el.querySelectorAll('.lista-desglose-detalle li')).map(li => li.textContent!.replace(/\s+/g, ' ').trim());
+    expect(items[0]).toContain('Caja inicial');
+    expect(items[0]).toMatch(/5[.,]000/);
+    expect(items[1]).toMatch(/^2 ×.*2[.,]000/);
+    expect(items[2]).toContain('Cambio');
+    expect(items[3]).toContain('Al cerrar');
+    expect(items[4]).toMatch(/^2 ×.*20[.,]000/);
+  });
+
   it('separa venta normal, con −% y con −$ en filas distintas', () => {
     const c = montar([
       venta(10, 18000),

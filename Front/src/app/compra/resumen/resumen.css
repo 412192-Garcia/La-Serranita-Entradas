@@ -367,6 +367,18 @@
   width: 100%;
 }
 
+.aviso-terminos {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.aviso-terminos a {
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
 .btn-volver {
   flex: 1;
   padding: 13px 16px;

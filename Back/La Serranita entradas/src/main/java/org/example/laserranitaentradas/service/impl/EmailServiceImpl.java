@@ -13,6 +13,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
+import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
+import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.core.io.ByteArrayResource;
@@ -166,14 +169,50 @@ public class EmailServiceImpl implements EmailService {
         log.info("Email de confirmación con la factura ID {} enviado para la compra ID {}", facturaId, compraId);
     }
 
-    /** Manda y anota el resultado para la tarjeta de Mails de Estado del sistema. */
+    /** Esperas antes de cada reintento cuando el servidor corta o falla por un rato. */
+    private long[] esperasReintentoMs = {3_000, 10_000};
+
+    /** Manda (reintentando los fallos pasajeros) y anota el resultado para la tarjeta de Mails de Estado. */
     private void enviarRegistrando(JavaMailSender sender, MimeMessage message) {
+        for (int intento = 0; ; intento++) {
+            try {
+                sender.send(message);
+                if (estadoMails != null) estadoMails.ok();
+                return;
+            } catch (MailSendException e) {
+                if (intento >= esperasReintentoMs.length || esRechazoDefinitivo(e) || !esperar(esperasReintentoMs[intento])) {
+                    if (estadoMails != null) estadoMails.fallo(e.getMessage());
+                    throw e;
+                }
+                log.warn("Falló el envío de un mail ({}); reintento {} de {}", e.getMessage(), intento + 1,
+                        esperasReintentoMs.length);
+            } catch (RuntimeException e) {
+                if (estadoMails != null) estadoMails.fallo(e.getMessage());
+                throw e;
+            }
+        }
+    }
+
+    /** Un 5xx del servidor (dirección inexistente, rechazo) no cambia reintentando. */
+    private static boolean esRechazoDefinitivo(MailSendException e) {
+        for (Exception fallo : e.getFailedMessages().values()) {
+            for (Throwable t = fallo; t != null; t = t.getCause()) {
+                int codigo = -1;
+                if (t instanceof SMTPAddressFailedException a) codigo = a.getReturnCode();
+                else if (t instanceof SMTPSendFailedException s) codigo = s.getReturnCode();
+                if (codigo >= 500) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean esperar(long ms) {
         try {
-            sender.send(message);
-            if (estadoMails != null) estadoMails.ok();
-        } catch (RuntimeException e) {
-            if (estadoMails != null) estadoMails.fallo(e.getMessage());
-            throw e;
+            Thread.sleep(ms);
+            return true;
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 

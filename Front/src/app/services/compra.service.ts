@@ -33,6 +33,13 @@ export interface CotizacionResponseDTO {
   cuponValido?: boolean;
 }
 
+/** Partes de la compra online que se apagan en Sistema > Módulos. */
+export interface OpcionesCompra {
+  reservaEfectivo: boolean;
+  ayuda: boolean;
+  terminos: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -43,11 +50,11 @@ export class CompraService {
   /**
    * Inicia la compra en el backend (crea la compra PENDIENTE + preferencia MP)
    */
-  private opcionesPago$: Observable<{ reservaEfectivo: boolean }> | null = null;
+  private opcionesPago$: Observable<OpcionesCompra> | null = null;
 
-  /** Formas de pago que ofrece hoy la compra online (la reserva en efectivo se apaga en Sistema > Módulos). Se pide una vez. */
-  opcionesPago(): Observable<{ reservaEfectivo: boolean }> {
-    this.opcionesPago$ ??= this.http.get<{ reservaEfectivo: boolean }>(`${this.apiUrl}/opciones-pago`).pipe(
+  /** Lo que se apaga de la compra online en Sistema > Módulos. Se pide una vez. */
+  opcionesPago(): Observable<OpcionesCompra> {
+    this.opcionesPago$ ??= this.http.get<OpcionesCompra>(`${this.apiUrl}/opciones-pago`).pipe(
       catchError((err) => {
         this.opcionesPago$ = null;
         return throwError(() => err);

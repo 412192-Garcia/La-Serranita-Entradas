@@ -46,11 +46,14 @@ public class CompraController {
         this.modulos = modulos;
     }
 
-    /** Qué formas de pago ofrece hoy la compra online (las que se pueden apagar en Sistema > Módulos). */
+    /** Lo que se puede apagar de la compra online en Sistema > Módulos. */
     @GetMapping("/opciones-pago")
-    @Operation(summary = "Formas de pago disponibles en la compra online")
+    @Operation(summary = "Opciones de la compra online", description = "Reserva en efectivo y los textos de ayuda y de términos.")
     public Map<String, Boolean> opcionesPago() {
-        return Map.of("reservaEfectivo", modulos.activo(Modulo.RESERVA_EFECTIVO));
+        return Map.of(
+                "reservaEfectivo", modulos.activo(Modulo.RESERVA_EFECTIVO),
+                "ayuda", modulos.activo(Modulo.AYUDA_COMPRA),
+                "terminos", modulos.activo(Modulo.TERMINOS_COMPRA));
     }
 
     @PostMapping("/iniciar-pago")

@@ -52,7 +52,10 @@ export class AperturaCaja {
     }
     this.abriendoCaja.set(true);
     this.errorApertura.set(null);
-    this.cajaService.abrir(this.montoAperturaCalculado(), entradasFisicas).subscribe({
+    const conteo = this.denominaciones
+      .map((d) => ({ denominacion: d, cantidad: this.conteoEfectivo()[d] ?? 0 }))
+      .filter((c) => c.cantidad > 0);
+    this.cajaService.abrir(this.montoAperturaCalculado(), entradasFisicas, conteo, this.cambioApertura()).subscribe({
       next: (c) => {
         this.abriendoCaja.set(false);
         this.cajaAbierta.emit(c);

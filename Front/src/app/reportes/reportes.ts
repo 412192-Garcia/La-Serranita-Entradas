@@ -11,6 +11,7 @@ import { aFechaISO, restarUnAnio } from '../shared/fecha.util';
 import { PesosPipe } from '../shared/pesos.pipe';
 import { TourStep } from '../shared/tour/tour';
 import { PlegableCelular } from '../shared/plegable-celular.directive';
+import { armarIngresosComparacion } from './ingresos-comparacion';
 
 /** Accesos rápidos de fecha en celular. "otro" muestra el formulario de fechas. */
 type RangoRapido = 'hoy' | '7' | '30' | 'mes' | 'otro';
@@ -652,50 +653,38 @@ export class ConfiguracionReportes implements OnInit, OnDestroy {
     }
   }
 
-  /** Acumulado: una línea por período, cortada en su última hora con ingresos (así "hoy" no
-   * sigue plano hasta las 23 h). Por hora: barras. El eje va de la primera a la última hora con datos. */
+  /** Acumulado: una línea por período en tramos de 15 min; cada punto es cuántos habían entrado a esa
+   * hora, arranca en 0 y se corta en su último tramo con ingresos. Por hora: barras. */
   private renderGraficoIngresosComparacion(periodos: PeriodoComparacion[]): void {
     if (!this.comparacionIngresosCanvas()) return;
 
     const conDatos = periodos.filter((p): p is PeriodoComparacion & { resumen: ReporteResumen } => p.resumen !== null);
-    const entradas = this.medidaIngresos() === 'entradas';
     const acumulado = this.modoIngresos() === 'acumulado';
-
-    const series = conDatos.map((p) => {
-      const porHora = Array.from({ length: 24 }, () => 0);
-      for (const fila of p.resumen.ingresosPorHora ?? []) {
-        porHora[fila.hora] = entradas ? fila.cantidadEntradas : fila.cantidadCompras;
-      }
-      return { etiqueta: p.etiqueta || `${p.desde} → ${p.hasta}`, porHora };
+    const { etiquetas, series } = armarIngresosComparacion(
+      conDatos.map((p) => ({ etiqueta: p.etiqueta || `${p.desde} → ${p.hasta}`, filas: p.resumen.ingresosPorHora ?? [] })),
+      this.medidaIngresos() === 'entradas',
+      acumulado
+    );
+    const datasets = series.map((s, i) => {
+      const color = PALETA_TIPOS[i % PALETA_TIPOS.length];
+      return { label: s.etiqueta, data: s.data, borderColor: color, backgroundColor: color, cubicInterpolationMode: 'monotone' as const, pointRadius: acumulado ? 2 : 3 };
     });
-
-    const horasConDatos = series.flatMap((s) => s.porHora.flatMap((v, h) => (v > 0 ? [h] : [])));
-    const primera = horasConDatos.length ? Math.min(...horasConDatos) : 8;
-    const ultima = horasConDatos.length ? Math.max(...horasConDatos) : 20;
-    const horas = Array.from({ length: ultima - primera + 1 }, (_, i) => primera + i);
 
     this.comparacionIngresosChart?.destroy();
     this.comparacionIngresosChart = new Chart(this.comparacionIngresosCanvas()!.nativeElement, {
       type: acumulado ? 'line' : 'bar',
-      data: {
-        labels: horas.map((h) => `${String(h).padStart(2, '0')}h`),
-        datasets: series.map((s, i) => {
-          const ultimaPropia = s.porHora.reduce((u, v, h) => (v > 0 ? h : u), -1);
-          let suma = 0;
-          const data = horas.map((h) => {
-            suma += s.porHora[h];
-            if (h > ultimaPropia) return null;
-            return acumulado ? suma : s.porHora[h];
-          });
-          const color = PALETA_TIPOS[i % PALETA_TIPOS.length];
-          return { label: s.etiqueta, data, borderColor: color, backgroundColor: color, cubicInterpolationMode: 'monotone' as const, pointRadius: 3 };
-        }),
-      },
+      data: { labels: etiquetas, datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } },
+          // En acumulado el eje sólo rotula las horas en punto; el tooltip muestra el tramo exacto.
+          x: acumulado
+            ? { ticks: { autoSkip: false, maxRotation: 0, callback: (_v, i) => (etiquetas[i]?.endsWith(':00') ? etiquetas[i] : null) } }
+            : {},
+        },
       },
     });
   }

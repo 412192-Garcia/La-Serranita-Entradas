@@ -137,12 +137,27 @@ public class CajaServiceImpl implements CajaService {
 
     @Transactional
     @Override
-    public CajaResponseDTO abrir(Long usuarioId, BigDecimal montoInicial, Integer entradasFisicasInicial) {
+    public CajaResponseDTO abrir(Long usuarioId, BigDecimal montoInicial, Integer entradasFisicasInicial,
+                                 List<ConteoDenominacionDTO> conteoApertura, BigDecimal cambioApertura) {
         if (montoInicial == null || montoInicial.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("El monto inicial no puede ser negativo");
         }
         if (entradasFisicasInicial == null || entradasFisicasInicial < 0) {
             throw new IllegalArgumentException("Indicá con cuántas entradas físicas arranca el turno");
+        }
+        if (cambioApertura != null && cambioApertura.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("El cambio no puede ser negativo");
+        }
+        List<ConteoDenominacion> conteo = validarYMapearConteo(conteoApertura);
+        // Sin detalle (clientes viejos) se guarda sólo el total.
+        if (!conteo.isEmpty() || cambioApertura != null) {
+            BigDecimal suma = conteo.stream()
+                    .map(c -> BigDecimal.valueOf((long) c.getDenominacion() * c.getCantidad()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .add(cambioApertura == null ? BigDecimal.ZERO : cambioApertura);
+            if (suma.compareTo(montoInicial) != 0) {
+                throw new IllegalArgumentException("Los billetes no suman el monto inicial");
+            }
         }
         if (getCajaOperativaHoy(usuarioId).isPresent()) {
             throw new IllegalStateException("Ya hay una caja abierta para este usuario");
@@ -155,6 +170,8 @@ public class CajaServiceImpl implements CajaService {
                 .fechaApertura(LocalDateTime.now())
                 .montoInicial(montoInicial)
                 .entradasFisicasInicial(entradasFisicasInicial)
+                .conteoApertura(conteo.stream().filter(c -> c.getCantidad() > 0).collect(java.util.stream.Collectors.toCollection(ArrayList::new)))
+                .cambioApertura(cambioApertura)
                 .build();
 
         return toDto(cajaRepository.save(caja));
@@ -859,6 +876,18 @@ public class CajaServiceImpl implements CajaService {
         }
     }
 
+    private static List<ConteoDenominacionDTO> aConteoDto(List<ConteoDenominacion> conteo) {
+        if (conteo == null) return List.of();
+        return conteo.stream()
+                .map(c -> {
+                    ConteoDenominacionDTO dto = new ConteoDenominacionDTO();
+                    dto.setDenominacion(c.getDenominacion());
+                    dto.setCantidad(c.getCantidad());
+                    return dto;
+                })
+                .toList();
+    }
+
     private List<ConteoDenominacion> validarYMapearConteo(List<ConteoDenominacionDTO> conteoEfectivo) {
         List<ConteoDenominacion> resultado = new ArrayList<>();
         if (conteoEfectivo == null) return resultado;
@@ -1464,14 +1493,8 @@ public class CajaServiceImpl implements CajaService {
                 .mapToInt(i -> i.getTipo() == TipoMovimientoEntradas.RETIRO ? -i.getCantidad() : i.getCantidad())
                 .sum();
 
-        List<ConteoDenominacionDTO> conteoDto = caja.getConteoEfectivo().stream()
-                .map(c -> {
-                    ConteoDenominacionDTO dto = new ConteoDenominacionDTO();
-                    dto.setDenominacion(c.getDenominacion());
-                    dto.setCantidad(c.getCantidad());
-                    return dto;
-                })
-                .toList();
+        List<ConteoDenominacionDTO> conteoDto = aConteoDto(caja.getConteoEfectivo());
+        List<ConteoDenominacionDTO> conteoAperturaDto = aConteoDto(caja.getConteoApertura());
 
         return CajaResponseDTO.builder()
                 .id(caja.getId())
@@ -1487,6 +1510,8 @@ public class CajaServiceImpl implements CajaService {
                 .cambioContado(caja.getCambioContado())
                 .retiros(retiros)
                 .conteoEfectivo(conteoDto)
+                .conteoApertura(conteoAperturaDto)
+                .cambioApertura(caja.getCambioApertura())
                 .totalVentasTarjeta(totalVentasTarjeta)
                 .totalVentasQr(totalVentasQr)
                 .totalCerradoTarjeta(totalCerradoTarjeta)

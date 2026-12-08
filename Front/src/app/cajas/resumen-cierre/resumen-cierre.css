@@ -187,7 +187,7 @@
   color: var(--color-text-secondary);
 }
 
-/* "Ver billetes": el padding vertical no es decorativo, es el área que se toca — sin él
+/* "Ver inicio y cierre de caja": el padding vertical no es decorativo, es el área que se toca — sin él
    quedaba un blanco de 15px de alto. El margen negativo lo compensa para no mover el layout. */
 .btn-desglose-detalle {
   align-self: flex-start;
@@ -220,6 +220,17 @@
   justify-content: space-between;
   font-size: 0.82rem;
   color: var(--color-text-secondary);
+}
+
+.lista-desglose-detalle li.titulo-billetes {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.lista-desglose-detalle li.titulo-billetes-cierre {
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid var(--color-border);
 }
 
 .talonario {
