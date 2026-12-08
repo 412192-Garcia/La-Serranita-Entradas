@@ -8,8 +8,6 @@ número y el CI la usa como nota de la Release de GitHub.
 
 - Mails: si el servidor de correo falla por un momento, el mail se vuelve a intentar dos veces (a los 3 y a
   los 10 segundos) antes de darlo por fallido. Una dirección que el servidor rechaza no se reintenta.
-- Cajas y Hoy: la marca "Falta facturar" se puede tocar para darla por vista y se va. Si después cambia lo
-  que falta facturar, vuelve a aparecer. Ahora va siempre debajo del nombre.
 - Cajas cerradas: "Ver billetes" pasa a ser "Ver inicio y cierre de caja" y muestra también la caja inicial
   (que entra en el efectivo esperado pero no en el total vendido) con sus billetes. Los billetes de apertura se
   guardan desde ahora: en las cajas anteriores sólo se ve el total.
@@ -19,6 +17,11 @@ número y el CI la usa como nota de la Release de GitHub.
   pestaña desde "¿Dudas?", abajo del calendario; "Volver a la compra" la cierra. Debajo del botón de pago, un
   enlace a los Términos y Condiciones, que están en la página de política de privacidad del sitio del parque.
   Los dos textos se pueden apagar en Sistema > Módulos > Opciones ("Ayuda en la compra" y "Términos en la compra").
+
+## 0.10.14 — 2026-12-03
+
+- Cajas y Hoy: la marca "Falta facturar" se puede tocar para darla por vista y se va. Si después cambia lo
+  que falta facturar, vuelve a aparecer. Ahora va siempre debajo del nombre.
 
 ## 0.10.13 — 2026-12-02
 
